@@ -41,6 +41,9 @@ Common options:
 | `--local-dir <dir>` | Reuse local Git objects under `<dir>` (max depth 3, repeatable, read-only) |
 | `--local-repo <path>` | Reuse a specific local Git repository (repeatable, read-only) |
 | `--cache-dir <dir>` | Persist bare repos and `<YEAR>.json` snapshot instead of using a temp dir |
+| `--save-snapshot <path>` | Save a lightweight JSON snapshot for fast re-rendering via `--from-snapshot` |
+| `--digest-out <path>` | Export a compact commit-title digest (~1–2k tokens) for optional AI year-end notes |
+| `--notes-file <path>` | Embed optional bilingual year-end notes JSON into the report and share poster |
 | `--offline` | Rebuild HTML from `<YEAR>.json` inside `--cache-dir` without network access |
 | `--csv-dir <dir>` | Also export `commits.csv` and `languages.csv` |
 | `--gitlab-host <host>` | Specify a GitLab hostname explicitly (auto-detected by default) |
@@ -54,7 +57,8 @@ Common options:
 - **Global Filters**: Expandable filter popover for platform, branch scope (default vs. other branches), file scope (code vs. all text), and searchable multi-select repositories
 - **Bilingual & Theme-Aware**: Auto-detects browser language (ZH / EN) and system light/dark theme, both manually switchable
 - **Charts**: 52-week contribution calendar (2D & 3D isometric log-scale view), monthly additions/deletions, cumulative net curve, Linguist language evolution & churn rate, interactive repository treemap, monthly repository stacked bars, commit size histogram, commit intent breakdown, peak day highlights, and daily latest-commit scatter plot (07:00 next-day cutoff)
-- **Mobile Share Card**: One-click offline 9:16 Retina PNG poster (`1080×1920`) generated in-browser via Canvas, with a toggle to show or hide account handles
+- **Optional Year-End Notes**: Consent-first AI summary drafted from a ~1.5k-token commit-title digest (never reads source code), offering 4 switchable emotional voices on the page plus a shareable closing caption on the mobile poster
+- **Mobile Share Card**: One-click offline vertical Retina PNG poster generated in-browser via Canvas, with toggles for platform filter, account handles, and closing note
 
 ## Methodology
 

@@ -1,6 +1,6 @@
 ---
 name: codyssey
-description: Generate a self-contained bilingual (ZH/EN) annual Git code statistics HTML report from locally authenticated `gh` (GitHub) and `glab` (GitLab) accounts, with zero third-party uploads and automatic temporary-cache cleanup.
+description: Generate a self-contained bilingual (ZH/EN) annual Git code statistics HTML report from locally authenticated `gh` (GitHub) and `glab` (GitLab) accounts, with zero third-party uploads, automatic temporary-cache cleanup, and optional AI year-end notes.
 ---
 
 # Codyssey
@@ -37,7 +37,7 @@ Handle the JSON output as follows:
 - **Only one platform is authenticated** (e.g., `github` is ready and `gitlab` is empty, or vice versa): let the user know which platform is detected and ask whether to **proceed with just that platform** (skipping the other) or pause to configure the second one first. Single-platform runs are fully supported—users do not need both `gh` and `glab`.
 - **Both platforms are authenticated**: proceed directly to Step 3.
 
-### 3. Ask how to source local Git repositories
+### 3. Ask how to source local Git repositories (and optional year-end note)
 Before fetching, briefly explain **why** local Git clones are needed and reassure the user on privacy: GitHub and GitLab cloud APIs cannot accurately compute per-author line counts by language, exclude generated/lock/localization files, or deduplicate mirrors and rebases via `git patch-id`, so Codyssey performs read-only local `git` diff analysis (using an auto-cleaned temporary directory by default). Emphasize that repositories are fetched **strictly for local statistics and nothing is ever uploaded**.
 
 Then present the user with these three options **in this exact order**, marking option 1 as recommended:
@@ -47,6 +47,8 @@ Then present the user with these three options **in this exact order**, marking 
 
 Keep this exact 1 → 2 → 3 ordering when prompting the user. Only scan outside the current workspace if the user explicitly picks option 1 or provides paths in option 2.
 
+At the same time (or right after generation), ask whether the user also wants **optional AI-written year-end notes** embedded in the report (read-only from a tiny ~1.5k-token commit-title digest; never reads source code).
+
 ### 4. Generate the report
 Infer the target year from the user's request (omit `YEAR` to default to the current calendar year):
 
@@ -54,9 +56,14 @@ Infer the target year from the user's request (omit `YEAR` to default to the cur
 python3 scripts/codyssey.py [YEAR] --output ./codyssey-[YEAR].html
 ```
 
+If the user opted in to year-end notes, also pass `--save-snapshot /tmp/codyssey-snap.json --digest-out /tmp/codyssey-digest.json` on this first run so you do not fetch twice.
+
 Useful flags:
 - `--local-dir <dir>` / `--local-repo <path>` — reuse existing local Git objects before fetching remote delta (repeatable, read-only).
 - `--cache-dir <dir>` — persist bare repos and `<YEAR>.json` snapshot instead of using an auto-cleaned temp directory (enables fast `--offline` rebuilds).
+- `--save-snapshot <path>` — save a lightweight JSON snapshot for fast re-rendering via `--from-snapshot`.
+- `--digest-out <path>` — write a compact commit-title digest (~1–2k tokens) for drafting optional year-end notes.
+- `--notes-file <path>` — embed bilingual year-end notes JSON into the rendered report.
 - `--csv-dir <dir>` — also export `commits.csv` and `languages.csv`.
 - `--no-github` / `--no-gitlab` — restrict to a single platform.
 - `--gitlab-host <host>` — specify a self-hosted GitLab hostname if not auto-detected.
@@ -64,7 +71,33 @@ Useful flags:
 - `--email <addr>` — match an additional Git author email (repeatable).
 - `--exclude <glob>` — treat extra file globs as generated output (repeatable).
 
-### 5. Report the result
+### 5. Optional: Write personal year-end notes (only with explicit user consent)
+If the user opted in:
+1. Read ONLY `/tmp/codyssey-digest.json` (never read raw diffs or full commit logs).
+2. Write `/tmp/codyssey-notes.json` with this exact structure:
+   ```json
+   {
+     "cards": [
+       {"zh": "...", "en": "..."},
+       {"zh": "...", "en": "..."},
+       {"zh": "...", "en": "..."},
+       {"zh": "...", "en": "..."}
+     ],
+     "poster": {"zh": "...", "en": "..."}
+   }
+   ```
+   **Writing guidelines (important for natural, non-AI prose):**
+   - `cards`: 4 distinct emotional voices (3–4 sentences each) addressed warmly to the developer—(1) grounded friend/teammate note, (2) seasonal reflective prose, (3) late-night empathy, (4) lighthearted developer humor. The UI shows only the text with a minimal cycle button (no tone titles).
+   - `poster`: 2–3 ultra-short poetic sentences written in a **public-shareable caption tone** (subject-free / neutral POV rather than addressing "you", so it reads naturally when the user shares the poster on social media).
+   - **Avoid raw numbers and English repository slugs.** The page already displays all stats and repo names; translate what the developer built into plain human language (which also prevents leaking internal project names in screenshots).
+   - Avoid AI clichés, hollow praise, motivational slogans, and em-dash overuse.
+3. Re-render instantaneously without network access, then delete temporary JSON files:
+   ```bash
+   python3 scripts/codyssey.py [YEAR] --from-snapshot /tmp/codyssey-snap.json --notes-file /tmp/codyssey-notes.json --output ./codyssey-[YEAR].html
+   rm -f /tmp/codyssey-snap.json /tmp/codyssey-digest.json /tmp/codyssey-notes.json
+   ```
+
+### 6. Report the result
 The script prints a final `SUMMARY_JSON={...}` line. Use it to reply concisely with:
 - The clickable path to the generated HTML file
 - Headline numbers (lines added/deleted, commits, active days, repos, top languages)

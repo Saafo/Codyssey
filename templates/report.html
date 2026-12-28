@@ -210,6 +210,31 @@
   .ki b { display: block; font-size: 22px; font-weight: 700; color: var(--fg-strong); letter-spacing: -0.5px; line-height: 1.2; }
   .ki span { font-size: 11.5px; color: var(--muted); }
 
+  /* Optional Year-End Editorial Note (between Hero and Calendar, zero tone labels) */
+  .note-card {
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    border: 1px solid var(--border-soft);
+    border-left: 3px solid var(--blue);
+    border-radius: 10px;
+    padding: 15px 46px 15px 18px;
+    margin-bottom: 18px;
+    position: relative;
+  }
+  .note-cycle {
+    position: absolute; top: 10px; right: 10px;
+    width: 28px; height: 28px; border-radius: 7px;
+    border: 1px solid transparent; background: transparent; color: var(--muted);
+    cursor: pointer; display: grid; place-items: center;
+    transition: color .15s, background .15s, border-color .15s;
+  }
+  .note-cycle:hover { color: var(--fg-strong); background: var(--bg); border-color: var(--border-soft); }
+  .note-cycle svg { transition: transform .35s cubic-bezier(.22,1,.36,1); }
+  .note-text {
+    font-size: 13.5px; line-height: 1.78; color: var(--fg);
+    transition: opacity .15s ease;
+  }
+  .note-text.fade { opacity: 0; }
+
   /* Grid & Panel */
   .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
   @media (max-width: 720px) { .two { grid-template-columns: minmax(0, 1fr); } }
@@ -384,8 +409,9 @@
   .modal-top-r { display: flex; align-items: center; gap: 6px; }
   .modal-title { font-size: 13px; font-weight: 600; color: var(--fg-strong); }
   .modal-bar {
-    width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap;
   }
+  .modal-toggles { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .modal-seg {
     display: inline-flex; background: var(--bg); border: 1px solid var(--border-soft);
     border-radius: 7px; padding: 2px; gap: 2px;
@@ -502,6 +528,13 @@
         </div>
       </div>
 
+      <div class="note-card" id="noteCard" style="display:none">
+        <button class="note-cycle" id="noteCycleBtn" type="button">
+          <svg id="noteCycleIco" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.35-3.6"/><path d="M13.5 2.5v2.8h-2.8"/></svg>
+        </button>
+        <p class="note-text" id="noteText"></p>
+      </div>
+
       <div class="panel">
         <div class="ph">
           <span class="pt" data-t="calendar"></span>
@@ -526,10 +559,24 @@
   <section class="chapter" id="sec-trends" data-rail-key="navTrends">
     <div class="ch-head"><h2 class="ch-title" data-t="monthlyTrends"></h2></div>
     <div class="two">
+      <div class="note-card" id="noteCard" style="display:none">
+        <button class="note-cycle" id="noteCycleBtn" type="button">
+          <svg id="noteCycleIco" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.35-3.6"/><path d="M13.5 2.5v2.8h-2.8"/></svg>
+        </button>
+        <p class="note-text" id="noteText"></p>
+      </div>
+
       <div class="panel">
         <div class="ph"><span class="pt" data-t="monthlyDiff"></span><span class="muted" data-t="unitLines"></span></div>
         <svg id="freq" width="100%" viewBox="0 0 360 154"></svg>
       </div>
+      <div class="note-card" id="noteCard" style="display:none">
+        <button class="note-cycle" id="noteCycleBtn" type="button">
+          <svg id="noteCycleIco" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.35-3.6"/><path d="M13.5 2.5v2.8h-2.8"/></svg>
+        </button>
+        <p class="note-text" id="noteText"></p>
+      </div>
+
       <div class="panel">
         <div class="ph"><span class="pt" data-t="cumNet"></span><span class="muted" data-t="unitLines"></span></div>
         <svg id="cumul" width="100%" viewBox="0 0 360 154"></svg>
@@ -541,11 +588,25 @@
     <div class="ch-head"><h2 class="ch-title" data-t="languages"></h2></div>
     <div class="lang-seg" id="langSeg"></div>
     <div class="two">
+      <div class="note-card" id="noteCard" style="display:none">
+        <button class="note-cycle" id="noteCycleBtn" type="button">
+          <svg id="noteCycleIco" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.35-3.6"/><path d="M13.5 2.5v2.8h-2.8"/></svg>
+        </button>
+        <p class="note-text" id="noteText"></p>
+      </div>
+
       <div class="panel">
         <div class="ph"><span class="pt" data-t="langEvolution"></span><span class="muted" data-t="unitLines"></span></div>
         <div class="legend-inline" id="streamLeg"></div>
         <svg id="stream" width="100%" viewBox="0 0 360 156"></svg>
       </div>
+      <div class="note-card" id="noteCard" style="display:none">
+        <button class="note-cycle" id="noteCycleBtn" type="button">
+          <svg id="noteCycleIco" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.35-3.6"/><path d="M13.5 2.5v2.8h-2.8"/></svg>
+        </button>
+        <p class="note-text" id="noteText"></p>
+      </div>
+
       <div class="panel">
         <div class="ph"><span class="pt" data-t="langChurn"></span></div>
         <div style="overflow-x:auto">
@@ -587,10 +648,24 @@
   <section class="chapter" id="sec-patterns" data-rail-key="navPatterns">
     <div class="ch-head"><h2 class="ch-title" data-t="commitPatterns"></h2></div>
     <div class="two">
+      <div class="note-card" id="noteCard" style="display:none">
+        <button class="note-cycle" id="noteCycleBtn" type="button">
+          <svg id="noteCycleIco" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.35-3.6"/><path d="M13.5 2.5v2.8h-2.8"/></svg>
+        </button>
+        <p class="note-text" id="noteText"></p>
+      </div>
+
       <div class="panel">
         <div class="ph"><span class="pt" data-t="commitSize"></span><span class="muted" id="medianTag"></span></div>
         <svg id="hist" width="100%" viewBox="0 0 340 148"></svg>
       </div>
+      <div class="note-card" id="noteCard" style="display:none">
+        <button class="note-cycle" id="noteCycleBtn" type="button">
+          <svg id="noteCycleIco" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.35-3.6"/><path d="M13.5 2.5v2.8h-2.8"/></svg>
+        </button>
+        <p class="note-text" id="noteText"></p>
+      </div>
+
       <div class="panel">
         <div class="ph"><span class="pt" data-t="commitIntent"></span></div>
         <div class="donut-wrap">
@@ -649,10 +724,16 @@
     </div>
     <div class="modal-bar">
       <div class="modal-seg" id="sharePlatformSeg"></div>
-      <label class="modal-toggle">
-        <input type="checkbox" id="shareShowIds" checked>
-        <span data-t="showIdsOpt"></span>
-      </label>
+      <div class="modal-toggles">
+        <label class="modal-toggle">
+          <input type="checkbox" id="shareShowIds" checked>
+          <span data-t="showIdsOpt"></span>
+        </label>
+        <label class="modal-toggle" id="shareShowNoteWrap" style="display:none">
+          <input type="checkbox" id="shareShowNote" checked>
+          <span data-t="showNoteOpt"></span>
+        </label>
+      </div>
     </div>
     <img class="poster-preview" id="posterImg" alt="Codyssey Poster">
     <div class="modal-actions">
@@ -687,7 +768,7 @@ const I18N = {
     searchRepo: '搜索仓库…', selectedRepos: n => `已选 ${n} 个仓库`, selectAll: '全选', deselectAll: '全不选',
     midnightLabel: '00:00 午夜', nextDayPrefix: '次日 ', afterMidnightZone: '次日凌晨',
     shareBtn: '分享', shareTitle: '分享长图', shareTip: '生成分享图片', saveImage: '保存图片', nativeShare: '分享',
-    showIdsOpt: '展示个人 ID',
+    showIdsOpt: '展示个人 ID', showNoteOpt: '展示寄语', cycleNoteTip: '换一种语气',
     posterPeakSub: d => `${d} 单日最高`, posterLatestSub: d => `${d} 最晚提交`, posterCommitsVal: n => `${n} 提交`,
     platform: '平台', branch: '分支', scope: '口径', repo: '仓库',
     linesUnit: '行', commits: '提交', lines: '行数', activeDays: '活跃日',
@@ -728,7 +809,7 @@ const I18N = {
     searchRepo: 'Filter repos…', selectedRepos: n => `${n} repos`, selectAll: 'All', deselectAll: 'None',
     midnightLabel: '00:00 Midnight', nextDayPrefix: 'Next ', afterMidnightZone: 'After midnight',
     shareBtn: 'Share', shareTitle: 'Share Card', shareTip: 'Generate share card', saveImage: 'Save Image', nativeShare: 'Share',
-    showIdsOpt: 'Show handles',
+    showIdsOpt: 'Show handles', showNoteOpt: 'Show note', cycleNoteTip: 'Switch tone',
     posterPeakSub: d => `Peak on ${d}`, posterLatestSub: d => `Latest on ${d}`, posterCommitsVal: n => `${n} commits`,
     platform: 'Platform', branch: 'Branch', scope: 'Scope', repo: 'Repository',
     linesUnit: 'lines', commits: 'Commits', lines: 'Lines', activeDays: 'Active Days',
@@ -777,6 +858,9 @@ const state = {
   hmView: '2d',
   r3Mode: 'commits',
   shareShowIds: true,
+  shareShowNote: true,
+  noteIdx: (DOC.notes && DOC.notes.cards && DOC.notes.cards.length) ? Math.floor(Math.random() * DOC.notes.cards.length) : 0,
+  noteRot: 0,
   moreLangs: false,
   moreRepos: false,
   moreLate: false
@@ -1007,6 +1091,28 @@ function renderPickerControls() {
   renderRepoMultiList();
 }
 
+function renderYearNote() {
+  const cards = DOC.notes && Array.isArray(DOC.notes.cards) ? DOC.notes.cards : [];
+  const box = el('noteCard');
+  if (!cards.length) {
+    box.style.display = 'none';
+    return;
+  }
+  const t = I18N[state.lang];
+  const item = cards[state.noteIdx % cards.length];
+  const txt = (item && (item[state.lang] || item.zh || item.en)) || '';
+  if (!txt) {
+    box.style.display = 'none';
+    return;
+  }
+  box.style.display = 'block';
+  el('noteText').textContent = txt;
+  const btn = el('noteCycleBtn');
+  btn.style.display = cards.length > 1 ? 'grid' : 'none';
+  btn.title = t.cycleNoteTip;
+  btn.setAttribute('aria-label', t.cycleNoteTip);
+}
+
 function render() {
   const t = I18N[state.lang];
   document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
@@ -1019,6 +1125,7 @@ function render() {
   el('nativeShareBtn').textContent = t.nativeShare;
   applyTheme();
   renderIdentities();
+  renderYearNote();
   renderRail();
   renderPickerControls();
 
@@ -1742,6 +1849,19 @@ el('r3Mode').querySelectorAll('button').forEach(b => b.onclick = () => {
 el('moreLangBtn').onclick = () => { state.moreLangs = !state.moreLangs; render(); };
 el('moreRepoBtn').onclick = () => { state.moreRepos = !state.moreRepos; render(); };
 el('moreLateBtn').onclick = () => { state.moreLate = !state.moreLate; render(); };
+el('noteCycleBtn').onclick = () => {
+  const cards = DOC.notes && Array.isArray(DOC.notes.cards) ? DOC.notes.cards : [];
+  if (cards.length <= 1) return;
+  state.noteRot += 360;
+  el('noteCycleIco').style.transform = `rotate(${state.noteRot}deg)`;
+  const node = el('noteText');
+  node.classList.add('fade');
+  setTimeout(() => {
+    state.noteIdx = (state.noteIdx + 1) % cards.length;
+    renderYearNote();
+    node.classList.remove('fade');
+  }, 130);
+};
 
 // 9:16 Mobile Share Poster Generator (S3 refined, 1080x1920 Retina PNG, 100% offline Canvas)
 function roundRectPath(ctx, x, y, w, h, r) {
@@ -1773,18 +1893,51 @@ function drawGitLabIcon(ctx, x, y, size) {
   ctx.restore();
 }
 
+function wrapCanvasLines(ctx, text, maxW) {
+  const lines = [];
+  const tokens = text.match(/[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]|[^\s\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]+\s*|\s+/g) || [];
+  let cur = '';
+  for (const tok of tokens) {
+    const test = cur + tok;
+    if (cur && ctx.measureText(test.trimEnd()).width > maxW) {
+      lines.push(cur.trimEnd());
+      cur = tok.trimStart();
+    } else {
+      cur = test;
+    }
+  }
+  if (cur.trim()) lines.push(cur.trim());
+  return lines;
+}
+
 function buildPosterCanvas() {
   const s = lastSnapshot;
   if (!s) return null;
   const t = I18N[state.lang];
   const isLight = document.documentElement.dataset.theme === 'light';
-  const W = 360, H = 640, S = 3;
+  const font = '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif';
+  const W = 360, S = 3, pad = 26;
+
+  // Optional Style E closing note (Layout P2: postcard closing block at bottom, toggleable)
+  const posterNoteRaw = (state.shareShowNote && DOC.notes && DOC.notes.poster)
+    ? (DOC.notes.poster[state.lang] || DOC.notes.poster.zh || DOC.notes.poster.en || '').trim()
+    : '';
+  let noteLines = [];
+  let noteBoxH = 0;
+  if (posterNoteRaw) {
+    const measureCv = document.createElement('canvas');
+    const mctx = measureCv.getContext('2d');
+    mctx.font = `400 11px ${font}`;
+    noteLines = wrapCanvasLines(mctx, posterNoteRaw, W - pad * 2 - 26);
+    noteBoxH = 22 + noteLines.length * 17.5;
+  }
+  const H = noteLines.length ? Math.round(584 + noteBoxH + 46) : 640;
+
   const cv = document.createElement('canvas');
   cv.width = W * S; cv.height = H * S;
   const ctx = cv.getContext('2d');
   ctx.scale(S, S);
 
-  const font = '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif';
   const C = isLight ? {
     bg: '#f8fafc', fg: '#111827', fg2: '#374151', muted: '#6b7280',
     glass: 'rgba(255,255,255,0.82)', border: 'rgba(15,23,42,0.10)',
@@ -1809,7 +1962,6 @@ function buildPosterCanvas() {
   g2.addColorStop(0, C.glowB); g2.addColorStop(1, 'transparent');
   ctx.fillStyle = g2; ctx.fillRect(0, 0, W, 320);
 
-  const pad = 26;
   // Top Row: CODYSSEY YEAR on left, optional user ID pills right-aligned on the same row
   ctx.font = `700 11px ${font}`;
   ctx.fillStyle = C.blue;
@@ -1980,14 +2132,26 @@ function buildPosterCanvas() {
     drawPill(pad + bw + 10, topL.time, t.posterLatestSub(topL.cDate.slice(5)), C.purple);
   }
 
+  // Layout P2: Optional Style E postcard closing note below memory pills
+  if (noteLines.length) {
+    const ny = 582;
+    drawCard(ny, noteBoxH);
+    ctx.font = `400 11px ${font}`;
+    ctx.fillStyle = C.fg2;
+    noteLines.forEach((line, i) => {
+      ctx.fillText(line, pad + 13, ny + 21 + i * 17.5);
+    });
+  }
+
   // Minimal footer watermark: GitHub icon + Saafo/Codyssey
   const wmTxt = 'Saafo/Codyssey';
+  const wmY = H - 24;
   ctx.font = `600 10.5px ${font}`;
   const wmW = ctx.measureText(wmTxt).width;
   const wmStart = (W - (12 + 6 + wmW)) / 2;
-  drawGitHubIcon(ctx, wmStart, 602, 12, C.muted);
+  drawGitHubIcon(ctx, wmStart, wmY - 10, 12, C.muted);
   ctx.fillStyle = C.muted;
-  ctx.fillText(wmTxt, wmStart + 18, 612);
+  ctx.fillText(wmTxt, wmStart + 18, wmY);
 
   return cv;
 }
@@ -2033,11 +2197,18 @@ function refreshPosterPreview(openAfter) {
 
 el('shareBtn').onclick = () => {
   el('shareShowIds').checked = state.shareShowIds;
+  const hasPosterNote = !!(DOC.notes && DOC.notes.poster && (DOC.notes.poster.zh || DOC.notes.poster.en));
+  el('shareShowNoteWrap').style.display = hasPosterNote ? 'inline-flex' : 'none';
+  el('shareShowNote').checked = state.shareShowNote;
   renderSharePlatformControl();
   refreshPosterPreview(true);
 };
 el('shareShowIds').onchange = e => {
   state.shareShowIds = e.target.checked;
+  refreshPosterPreview(false);
+};
+el('shareShowNote').onchange = e => {
+  state.shareShowNote = e.target.checked;
   refreshPosterPreview(false);
 };
 el('shareClose').onclick = () => el('shareModal').classList.remove('open');

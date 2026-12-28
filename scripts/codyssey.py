@@ -898,6 +898,65 @@ def save_json(path: Path, doc: dict):
     tmp.replace(path)
 
 
+def build_digest(payload: dict) -> dict:
+    """Build a compact (~1-2k tokens) commit-title digest for optional LLM year-end notes without exposing source code."""
+    by_q: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
+    by_repo: dict[str, list[tuple[int, str, str, str]]] = collections.defaultdict(list)
+    by_day_commits: collections.Counter = collections.Counter()
+    by_day_loc: collections.Counter = collections.Counter()
+    langs: collections.Counter = collections.Counter()
+    latest_night = None
+
+    for _sc, _pi, ri, t_str, title, chunks in payload["commits"]:
+        repo = payload["repos"][ri]
+        month = int(t_str[5:7])
+        q = f"Q{(month - 1) // 3 + 1}"
+        loc = 0
+        for ki, li, a, d in chunks:
+            if ki == 0:
+                loc += a + d
+                langs[payload["langs"][li]] += a + d
+        by_q[q][repo] += 1
+        by_repo[repo].append((loc, t_str[:10], t_str[11:16], title))
+        by_day_commits[t_str[:10]] += 1
+        by_day_loc[t_str[:10]] += loc
+        hr, mn = int(t_str[11:13]), int(t_str[14:16])
+        off = ((hr - 7 + 24) % 24) + mn / 60.0
+        if latest_night is None or off > latest_night[0]:
+            latest_night = (off, t_str[:10], t_str[11:16], repo, title)
+
+    top_repos = []
+    for repo, items in sorted(by_repo.items(), key=lambda kv: -sum(x[0] for x in kv[1]))[:10]:
+        by_time = sorted(items, key=lambda x: x[1])
+        sample_titles = [x[3] for x in sorted(items, key=lambda x: -x[0])[:4] if x[3]]
+        top_repos.append(
+            {
+                "repo": repo,
+                "commits": len(items),
+                "code_lines": sum(x[0] for x in items),
+                "span": f"{by_time[0][1][5:]}..{by_time[-1][1][5:]}",
+                "sample_titles": sample_titles,
+            }
+        )
+
+    return {
+        "year": payload["year"],
+        "total_commits": len(payload["commits"]),
+        "active_days": len(by_day_commits),
+        "repo_count": len(payload["repos"]),
+        "top_languages": langs.most_common(6),
+        "quarters": {q: cnt.most_common(4) for q, cnt in sorted(by_q.items())},
+        "top_repos": top_repos,
+        "peak_commit_day": by_day_commits.most_common(1)[0] if by_day_commits else None,
+        "peak_loc_day": by_day_loc.most_common(1)[0] if by_day_loc else None,
+        "latest_night": (
+            {"date": latest_night[1], "time": latest_night[2], "repo": latest_night[3], "title": latest_night[4]}
+            if latest_night
+            else None
+        ),
+    }
+
+
 def print_summary(payload: dict, output_path: Path):
     code_add = code_del = 0
     days: set[str] = set()
@@ -960,6 +1019,9 @@ def main() -> int:
     parser.add_argument("--local-repo", type=Path, action="append", default=[], help="Specific local Git repo path to reuse (repeatable)")
     parser.add_argument("--csv-dir", type=Path, default=None, help="Optional directory to also export commits.csv and languages.csv")
     parser.add_argument("--from-snapshot", type=Path, default=None, help="Render HTML directly from an existing JSON snapshot")
+    parser.add_argument("--save-snapshot", type=Path, default=None, help="Save collected JSON snapshot to a path for fast re-rendering")
+    parser.add_argument("--digest-out", type=Path, default=None, help="Write a compact commit-title digest JSON (~1-2k tokens) for optional AI notes")
+    parser.add_argument("--notes-file", type=Path, default=None, help="JSON file with optional year-end notes ({cards:[{zh,en}], poster:{zh,en}})")
     parser.add_argument("--offline", action="store_true", help="Reuse cached snapshot for YEAR inside --cache-dir")
     parser.add_argument("--tz", type=str, default=None, help="Timezone offset or IANA name (default: local system timezone)")
     parser.add_argument("--gitlab-host", action="append", default=[], help="Explicit GitLab hostname (repeatable)")
@@ -1053,6 +1115,12 @@ def main() -> int:
     doc["identities"] = identities
 
     payload = build_payload(doc, args.exclude)
+    if args.notes_file:
+        payload["notes"] = json.loads(args.notes_file.read_text(encoding="utf-8"))
+    if args.save_snapshot:
+        save_json(args.save_snapshot, doc)
+    if args.digest_out:
+        save_json(args.digest_out, build_digest(payload))
     render_html(payload, output_path)
     if args.csv_dir:
         write_csv_exports(args.csv_dir, doc, args.exclude)
