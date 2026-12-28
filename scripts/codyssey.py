@@ -1030,18 +1030,29 @@ def save_json(path: Path, doc: dict):
 
 
 def build_digest(payload: dict) -> dict:
-    """Build a compact (~1-2k tokens) commit-title digest for optional LLM year-end notes without exposing source code."""
+    """Build a compact (~1.5-2.5k tokens) macro-rhythm & commit-title digest for optional LLM year-end notes without exposing source code."""
     by_q: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
+    by_month = [0] * 12
     by_repo: dict[str, list[tuple[int, str, str, str]]] = collections.defaultdict(list)
+    repo_platform: dict[str, str] = {}
+    platform_commits: collections.Counter = collections.Counter()
+    platform_repos: dict[str, set[str]] = collections.defaultdict(set)
     by_day_commits: collections.Counter = collections.Counter()
     by_day_loc: collections.Counter = collections.Counter()
+    past_midnight_days: set[str] = set()
+    weekend_commits = 0
     langs: collections.Counter = collections.Counter()
     latest_night = None
 
-    for _sc, _pi, ri, t_str, title, chunks in payload["commits"]:
+    for _sc, pi, ri, t_str, title, chunks in payload["commits"]:
+        plat = payload["platforms"][pi]
         repo = payload["repos"][ri]
         month = int(t_str[5:7])
         q = f"Q{(month - 1) // 3 + 1}"
+        by_month[month - 1] += 1
+        repo_platform[repo] = plat
+        platform_commits[plat] += 1
+        platform_repos[plat].add(repo)
         loc = 0
         for ki, li, a, d in chunks:
             if ki == 0:
@@ -1052,39 +1063,77 @@ def build_digest(payload: dict) -> dict:
         by_day_commits[t_str[:10]] += 1
         by_day_loc[t_str[:10]] += loc
         hr, mn = int(t_str[11:13]), int(t_str[14:16])
+        try:
+            if dt.date.fromisoformat(t_str[:10]).weekday() >= 5:
+                weekend_commits += 1
+        except ValueError:
+            pass
+        if hr < 7:
+            past_midnight_days.add((dt.date.fromisoformat(t_str[:10]) - dt.timedelta(days=1)).isoformat())
         off = ((hr - 7 + 24) % 24) + mn / 60.0
         if latest_night is None or off > latest_night[0]:
             latest_night = (off, t_str[:10], t_str[11:16], repo, title)
 
+    # Pick top repos by LOC plus notable secondary-platform / high-commit side repos so macro themes aren't crowded out
+    by_loc_order = sorted(by_repo.items(), key=lambda kv: -sum(x[0] for x in kv[1]))
+    chosen_names: list[str] = [r for r, _ in by_loc_order[:9]]
+    for r, _ in sorted(by_repo.items(), key=lambda kv: -len(kv[1])):
+        if len(chosen_names) >= 13:
+            break
+        if r not in chosen_names:
+            chosen_names.append(r)
+
     top_repos = []
-    for repo, items in sorted(by_repo.items(), key=lambda kv: -sum(x[0] for x in kv[1]))[:10]:
+    for repo in chosen_names:
+        items = by_repo[repo]
         by_time = sorted(items, key=lambda x: x[1])
-        sample_titles = [x[3] for x in sorted(items, key=lambda x: -x[0])[:4] if x[3]]
+        seen_t: set[str] = set()
+        sample_titles: list[str] = []
+        for x in sorted(items, key=lambda x: -x[0]):
+            t = x[3].strip()
+            if t and t.lower() not in seen_t:
+                seen_t.add(t.lower())
+                sample_titles.append(t)
+                if len(sample_titles) >= 4:
+                    break
+        months_active = sorted({int(x[1][5:7]) for x in items})
         top_repos.append(
             {
                 "repo": repo,
+                "platform": repo_platform.get(repo, ""),
                 "commits": len(items),
                 "code_lines": sum(x[0] for x in items),
                 "span": f"{by_time[0][1][5:]}..{by_time[-1][1][5:]}",
+                "active_months": months_active,
                 "sample_titles": sample_titles,
             }
         )
 
+    total_c = len(payload["commits"])
     return {
         "year": payload["year"],
-        "total_commits": len(payload["commits"]),
+        "total_commits": total_c,
         "active_days": len(by_day_commits),
         "repo_count": len(payload["repos"]),
+        "monthly_commits": {f"{i + 1:02d}": by_month[i] for i in range(12)},
+        "half_year_commits": {"H1": sum(by_month[:6]), "H2": sum(by_month[6:])},
+        "platform_mix": {
+            p: {"repos": len(platform_repos[p]), "commits": platform_commits[p]} for p in sorted(platform_commits.keys())
+        },
         "top_languages": langs.most_common(6),
         "quarters": {q: cnt.most_common(4) for q, cnt in sorted(by_q.items())},
         "top_repos": top_repos,
         "peak_commit_day": by_day_commits.most_common(1)[0] if by_day_commits else None,
         "peak_loc_day": by_day_loc.most_common(1)[0] if by_day_loc else None,
-        "latest_night": (
-            {"date": latest_night[1], "time": latest_night[2], "repo": latest_night[3], "title": latest_night[4]}
-            if latest_night
-            else None
-        ),
+        "late_night_summary": {
+            "past_midnight_days": len(past_midnight_days),
+            "weekend_commits_pct": round(100.0 * weekend_commits / total_c, 1) if total_c else 0.0,
+            "latest_night": (
+                {"date": latest_night[1], "time": latest_night[2], "repo": latest_night[3], "title": latest_night[4]}
+                if latest_night
+                else None
+            ),
+        },
     }
 
 
