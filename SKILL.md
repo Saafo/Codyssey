@@ -103,13 +103,14 @@ If the user opted in:
      "poster": {"zh": "...", "en": "..."}
    }
    ```
-   **Writing rules (follow strictly so quality stays consistent across models):**
-   - **Whole-year macro arc, NEVER isolated micro-commits:** Every single one of the 4 `cards` MUST tell the **full-year arc** (early-year rhythm → mid/late-year shift or sprint → human texture like late nights or side tinkering if present in `digest.json` → warm closing landing). **Never** dedicate a card to commenting on 1–2 specific commits, buttons, UI widgets, or bugfixes.
-   - **4 distinct voices retelling the SAME whole year** (all addressed warmly to the developer, `"你"` / `"you"`):
-     1. **Grounded close friend / teammate**: conversational, understated warmth, noticing pace and quiet care.
-     2. **Seasonal reflective prose**: gentle sense of seasons and shifting tempo, calm and vivid without melodrama.
-     3. **Empathy for quiet persistence**: noticing the unseen patience—late-night focus, polishing details nobody rushed them on, caring about the craft.
-     4. **Lighthearted developer humor**: affectionate contrast in rhythm (e.g., unhurried early months vs sprint mode, or still squeezing in side toys), playful never sarcastic.
+   **Writing rules (follow strictly so quality stays consistent and the 4 voices feel genuinely distinct):**
+   - **Whole-year macro perspective, NEVER isolated micro-commits:** Every card must reflect the **overall year** (pace, themes, persistence, curiosity)—never dedicate a card to commenting on 1–2 specific commits, buttons, or bugfixes.
+   - **4 genuinely distinct structures & voices (CRITICAL—do NOT clone the same chronological skeleton 4 times!):** All 4 address the developer warmly (`"你"` / `"you"`), but each MUST use a **different opening angle, narrative structure, and diction** so clicking `↻` feels fresh rather than like 4 rewrites of the same paragraph:
+     1. **Grounded friend / teammate (conversational, work-vs-play angle)**: talks like a real teammate chatting over coffee; relaxed spoken phrasing, focusing on how the developer balanced serious engineering with tinkering for fun—not a season-by-season timeline.
+     2. **Seasonal reflective prose (the ONLY card using seasonal imagery)**: uses changing seasons (spring/summer/autumn/winter) and quiet atmosphere to trace how the year's tempo shifted. **Do NOT reuse the `年初 → 春天 → 夏末 → 入冬` timeline in Cards 1, 3, or 4.**
+     3. **Empathy for quiet persistence (emotion-first, non-chronological)**: opens directly with the emotional impression left by the year's history—noticing late-night stretches, quiet stubbornness, and caring about polish nobody rushed them on; ends with genuine care ("close the laptop earlier next year").
+     4. **Lighthearted developer humor (punchy contrast & playful banter)**: opens with a witty contrast or dev metaphor (e.g., chill mode suddenly hitting turbo, multitasking across stacks, still shipping weekend side apps while swamped), brisk sentence rhythm and an affectionate closing joke.
+   - **Anti-repetition across the 4 cards:** Never start 2 cards with the same time marker (`年初` / `上半年` / `春天`), never repeat the exact same project-by-project checklist across all 4 cards, and vary sentence cadence (warm spoken, lyrical, reflective, punchy).
    - **Standalone `poster` closing reflection (NOT copied or stitched from `cards`):**
      - Write `poster` fresh as a cohesive postcard-style sign-off capturing the **overall rhythm and spirit of the year**.
      - Use a **neutral / subject-free POV** (never address `"你"` / `"you"`) so it reads naturally when shared publicly on social media.
@@ -124,15 +125,19 @@ If the user opted in:
      - **Zero raw numbers and zero English repository slugs/internal codenames**—translate project themes into plain human craft (e.g. "everyday command-line tools", "mobile client", "backend infrastructure") so screenshots read smoothly and never leak internal names.
      - Avoid AI clichés ("不仅是…更是…", "见证了你的成长", "砥砺前行", "delve", "testament", hollow hype, or em-dash overuse).
 
-   **Style anchor (synthetic example—use for tone, scale, and rhythm only; never copy its facts):**
-   - *BAD card (too narrow, reads like a single-commit review)*:
+   **Style anchors (synthetic fictional examples—use for tone, contrast, and rhythm only; never copy their facts):**
+   - *BAD (single-commit review, or 4 cards all repeating `春天…夏末…入冬…`)*:
      > "你给报表导出加了个取消按钮，紧挨着进度条，手滑点错的时候刚好来得及停住。"
-   - *GOOD card (whole-year arc, warm human rhythm, ~160 chars)*:
-     > ZH: "上半年你的节奏不紧不慢，大多时候在打磨几款顺手的命令行小工具，像是把日常工作台一点点收拾妥帖。入秋之后重心明显沉了下来，整个人扑进分布式存储和部署流水线里，有好几周几乎连轴转，深夜也亮过不少次灯。难得的是，即便在最忙的年底，周末的记录里还是能看到你抽空写完的几个小想法。辛苦了一整年，那些没人催却反复打磨过的细节，代码都替你留着。"
-     > EN: "The first half of the year moved at an unhurried clip, mostly spent refining a handful of everyday command-line tools until your workflow felt just right. After autumn, the weight shifted toward heavier storage engines and deployment plumbing, turning several stretches into late-night sprints. Even in the busiest winter weeks, weekend commits still caught you carving out room for small side ideas of your own. Every quiet detail you cared enough to polish is still sitting right there in the history."
-   - *BAD poster (feature checklist stitched from commits)*:
-     > "春天给工具加了导出功能。到了冬天，给部署加了重试，也给清理加了停止按钮。"
-   - *GOOD poster (standalone, neutral POV, ~80 chars)*:
+   - *GOOD Card 2 (seasonal prose—ONLY Card 2 uses seasons)*:
+     > ZH: "春天的时候代码写得还挺松弛，像是在给日常工作台慢慢添置趁手的小工具，不赶进度，只图顺手。入秋以后风向一转，重活全压到了存储引擎和部署流水线上，好几个夜晚写到窗外彻底安静才合上电脑。可即便在最紧绷的冬天，周末还是能看见你顺手把冒出来的念头做成了能跑的程序。能扛住硬仗，也没丢掉折腾的兴致，这一年挺难得。"
+     > EN: "Spring moved gently, like arranging handmade utilities around your desk just to make daily work smoother. Once autumn arrived, the current deepened into storage engines and deployment pipelines, keeping the screen glowing long after the street outside went quiet. Yet even in the tightest winter weeks, weekend commits still turned stray ideas into working tools. Carrying heavy engineering without losing curiosity makes for a rare kind of year."
+   - *GOOD Card 3 (emotion-first, NO seasonal timeline)*:
+     > ZH: "翻完这一年的提交记录，最让人记住的其实不是写了多少东西，而是你后半程那股闷头往前推的专注。好几次夜深了还没收工，反复打磨那些没人催、却怎么也过不去自己那关的细节，其实最耗心力。更让人会心一笑的是，忙成那样也没忍住给自己写几个好玩的小程序，大概写代码对你来说从来不只是工作。今年真的拼得很认真了，明年记得早点合上电脑。"
+     > EN: "Looking across the year's history, what lingers isn't volume—it's the quiet stubbornness of your late-year focus. Night after night went into smoothing out edge cases nobody was chasing you for, simply because you couldn't leave them rough. Even at peak busyness, you still carved out room for playful little apps of your own, which says enough about how you feel about building. You poured real care into this year; next time, let yourself close the lid a bit earlier."
+   - *GOOD Card 4 (lighthearted dev humor—punchy contrast, NO lyrical filler)*:
+     > ZH: "前半年看着还挺岁月静好，慢悠悠给自己的命令行工具补功能；结果一进后半程画风突变，直接切进涡轮增压模式，把大半力气全砸进了底层系统和发布链路里。多条线轮着切不说，还顺手熬穿了好几个午夜。最离谱的是，都忙到这份上了，周末居然还能搓出几个独立小玩具。新的一年祝需求温和一点，让你多留点时间折腾自己喜欢的东西。"
+     > EN: "The first stretch looked peacefully chill, casually polishing your own command-line helpers; then the second half hit and you slammed straight into turbo mode on storage and release plumbing. Juggling multiple tracks somehow still left room for a few runs past midnight. The wildest part is still shipping standalone weekend toys in the middle of all that. Here's hoping next year's queue stays lighter so you get more time to build purely for yourself."
+   - *GOOD poster (standalone, neutral POV, ~80 chars, NOT spliced from `cards`)*:
      > ZH: "上半年慢悠悠打磨趁手的工具，下半年把更重的系统一砖一瓦搭起来。最忙的冬天熬过几次深夜，也没丢掉顺手实现小点子的兴致。这一年，没敷衍手上的代码，也照顾好了好奇心。"
      > EN: "Spring went into crafting handy everyday tools; the second half went into building heavier systems brick by brick. Through the busiest winter nights, a few small side ideas still found their way into code. A year of steady craft without losing curiosity."
 
