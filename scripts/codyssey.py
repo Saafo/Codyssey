@@ -17,7 +17,7 @@ import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
-from urllib.parse import quote, urlencode
+from urllib.parse import quote, unquote, urlencode, urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE_PATH = ROOT / "templates" / "report.html"
@@ -270,13 +270,141 @@ def normalize_remote_url(url: str) -> str | None:
     return f"{m.group(1).lower()}/{m.group(2).lower().strip('/')}"
 
 
+def discover_auto_local_paths() -> tuple[list[Path], list[Path]]:
+    """Read-only discovery of common code dirs and workspace paths from local coding tools (no chat logs or secrets)."""
+    home = Path.home().resolve()
+    blocked = {
+        Path("/"),
+        home,
+        home / "Desktop",
+        home / "Downloads",
+        home / "Library",
+        home / "Pictures",
+        home / "Movies",
+        home / "Music",
+        Path("/tmp"),
+        Path("/private/tmp"),
+    }
+
+    def is_blocked(p: Path) -> bool:
+        try:
+            rp = p.expanduser().resolve()
+        except Exception:
+            return True
+        if rp in blocked:
+            return True
+        for b in (home / "Desktop", home / "Downloads", home / "Library", home / "Pictures", home / "Movies", home / "Music"):
+            if rp == b or b in rp.parents:
+                return True
+        return False
+
+    workspace_candidates: list[Path] = []
+
+    def add_path(raw: str | Path):
+        try:
+            s = str(raw).strip()
+            if not s:
+                return
+            if s.startswith("file://"):
+                parsed = urlparse(s)
+                if parsed.scheme != "file" or (parsed.netloc and parsed.netloc != "localhost"):
+                    return
+                s = unquote(parsed.path)
+            p = Path(s).expanduser().resolve()
+            if p.is_dir() and not is_blocked(p):
+                workspace_candidates.append(p)
+        except Exception:
+            return
+
+    # 1. Claude Code (~/.claude.json -> top-level keys of "projects" only)
+    claude_cfg = home / ".claude.json"
+    if claude_cfg.is_file():
+        try:
+            data = json.loads(claude_cfg.read_text(encoding="utf-8", errors="replace"))
+            projects = data.get("projects")
+            if isinstance(projects, dict):
+                for k in projects.keys():
+                    add_path(k)
+        except Exception:
+            pass
+
+    # 2. Codex (~/.codex/config.toml -> [projects."<path>"] headers only)
+    codex_cfg = home / ".codex" / "config.toml"
+    if codex_cfg.is_file():
+        try:
+            for line in codex_cfg.read_text(encoding="utf-8", errors="replace").splitlines():
+                m = re.match(r'^\s*\[projects\.(?:"([^"]+)"|\'([^\']+)\')\]\s*$', line)
+                if m:
+                    add_path(m.group(1) or m.group(2))
+        except Exception:
+            pass
+
+    # 3. Antigravity / Cursor / VS Code / Windsurf workspace path metadata
+    app_names = ("Antigravity", "Cursor", "Code", "Windsurf")
+    storage_bases = [home / "Library" / "Application Support", home / ".config"]
+    for base in storage_bases:
+        for app in app_names:
+            st = base / app / "User" / "globalStorage" / "storage.json"
+            if not st.is_file():
+                continue
+            try:
+                data = json.loads(st.read_text(encoding="utf-8", errors="replace"))
+                pa = data.get("profileAssociations")
+                if isinstance(pa, dict) and isinstance(pa.get("workspaces"), dict):
+                    for uri in pa["workspaces"].keys():
+                        add_path(uri)
+                bw = data.get("backupWorkspaces")
+                if isinstance(bw, dict) and isinstance(bw.get("folders"), list):
+                    for item in bw["folders"]:
+                        if isinstance(item, dict) and item.get("folderUri"):
+                            add_path(item["folderUri"])
+                ws = data.get("windowsState")
+                if isinstance(ws, dict):
+                    wins = list(ws.get("openedWindows") or [])
+                    if isinstance(ws.get("lastActiveWindow"), dict):
+                        wins.append(ws["lastActiveWindow"])
+                    for w in wins:
+                        if isinstance(w, dict):
+                            for key in ("folder", "folderUri"):
+                                if w.get(key):
+                                    add_path(w[key])
+            except Exception:
+                continue
+
+    local_dirs: list[Path] = []
+    local_repos: list[Path] = []
+    seen_dirs: set[Path] = set()
+    seen_repos: set[Path] = set()
+
+    # Common code roots (only existing directories)
+    for name in ("Documents", "Projects", "Code", "Workspace", "Workspaces", "Developer", "src", "git", "repos", "dev"):
+        d = (home / name).resolve()
+        if d.is_dir() and d not in seen_dirs and not is_blocked(d):
+            seen_dirs.add(d)
+            local_dirs.append(d)
+
+    # Classify discovered workspace paths: direct repos go to local_repos, non-repo dirs go to local_dirs
+    for p in workspace_candidates:
+        if (p / ".git").exists() or (p / "HEAD").exists():
+            if p not in seen_repos:
+                seen_repos.add(p)
+                local_repos.append(p)
+        elif p not in seen_dirs:
+            seen_dirs.add(p)
+            local_dirs.append(p)
+
+    return local_dirs, local_repos
+
+
 def index_local_repos(local_dirs: list[Path], local_repos: list[Path]) -> dict[str, Path]:
     """Index user-approved local Git repositories by normalized host/owner/repo for fast local object seeding."""
     index: dict[str, Path] = {}
     candidates: list[Path] = []
+    seen: set[Path] = set()
     for p in local_repos:
         rp = p.expanduser().resolve()
-        if (rp / ".git").exists() or (rp / "HEAD").exists():
+        if rp not in seen and ((rp / ".git").exists() or (rp / "HEAD").exists()):
+            seen.add(rp)
             candidates.append(rp)
     skip_dirs = {".git", "node_modules", ".venv", "venv", "target", "build", "dist", "Pods", ".build", "DerivedData"}
     for root in local_dirs:
@@ -287,7 +415,9 @@ def index_local_repos(local_dirs: list[Path], local_repos: list[Path]) -> dict[s
             cur_path = Path(cur)
             depth = len(cur_path.relative_to(base).parts)
             if (cur_path / ".git").exists():
-                candidates.append(cur_path)
+                if cur_path not in seen:
+                    seen.add(cur_path)
+                    candidates.append(cur_path)
                 dirs[:] = []
                 continue
             if depth >= 3:
@@ -530,6 +660,7 @@ def download_job(cache: Path, job: tuple[str, str, list[str], list[str], str], l
         "head": head,
         "extra": [f"refs/extra/{r[5:]}" for r in refs],
         "missing": sorted(set(extra) - available),
+        "seeded_locally": bool(seed_path),
     }
 
 
@@ -957,7 +1088,7 @@ def build_digest(payload: dict) -> dict:
     }
 
 
-def print_summary(payload: dict, output_path: Path):
+def print_summary(payload: dict, output_path: Path, doc: dict | None = None):
     code_add = code_del = 0
     days: set[str] = set()
     langs: dict[str, int] = collections.defaultdict(int)
@@ -969,6 +1100,9 @@ def print_summary(payload: dict, output_path: Path):
                 code_del += d
                 langs[payload["langs"][li]] += a + d
     top_langs = sorted(langs.items(), key=lambda kv: -kv[1])[:5]
+    repo_records = (doc or {}).get("repos", [])
+    reused_local = sorted(r["name"] for r in repo_records if not r.get("error") and r.get("seeded_locally"))
+    temp_cloned = sorted(r["name"] for r in repo_records if not r.get("error") and not r.get("seeded_locally"))
     summary = {
         "output": str(output_path.resolve()),
         "year": payload["year"],
@@ -979,6 +1113,9 @@ def print_summary(payload: dict, output_path: Path):
         "code_added": code_add,
         "code_deleted": code_del,
         "top_languages": [{"language": k, "lines": v} for k, v in top_langs],
+        "reused_local_repos": reused_local,
+        "temp_cloned_repos": temp_cloned,
+        "temp_dir_cleaned": bool((doc or {}).get("temp_cleaned")),
         "issues": payload["issues"],
     }
     print("SUMMARY_JSON=" + json.dumps(summary, ensure_ascii=False), flush=True)
@@ -1033,6 +1170,7 @@ def main() -> int:
     parser.add_argument("-o", "--output", type=Path, default=None, help="Output HTML path (default: ./codyssey-<YEAR>.html)")
     parser.add_argument("--check", action="store_true", help="Check git, gh, and glab auth readiness without fetching")
     parser.add_argument("--cache-dir", type=Path, default=None, help="Optional persistent cache dir (default: auto-cleaned temp dir)")
+    parser.add_argument("--auto-local", action="store_true", help="Auto-discover local repos from common code dirs and Claude Code / Codex / Antigravity / Cursor / VS Code workspace metadata (read-only)")
     parser.add_argument("--local-dir", type=Path, action="append", default=[], help="Local directory containing existing Git repos to reuse (repeatable)")
     parser.add_argument("--local-repo", type=Path, action="append", default=[], help="Specific local Git repo path to reuse (repeatable)")
     parser.add_argument("--csv-dir", type=Path, default=None, help="Optional directory to also export commits.csv and languages.csv")
@@ -1082,7 +1220,13 @@ def main() -> int:
 
         gh_user, gl_users, identities, emails = collect_identities(use_gh, gl_hosts, args.email)
         personal_logins = {x["login"].lower() for x in identities.values() if x.get("login")}
-        local_index = index_local_repos(args.local_dir, args.local_repo)
+        local_dirs = list(args.local_dir)
+        local_repos = list(args.local_repo)
+        if args.auto_local:
+            auto_dirs, auto_repos = discover_auto_local_paths()
+            local_dirs.extend(auto_dirs)
+            local_repos.extend(auto_repos)
+        local_index = index_local_repos(local_dirs, local_repos)
         if local_index:
             print(f"Indexed {len(local_index)} local repositories for object reuse", flush=True)
         print(f"Identities: {json.dumps(identities, ensure_ascii=False)} ({len(emails)} emails)", flush=True)
@@ -1106,10 +1250,12 @@ def main() -> int:
         if args.cache_dir:
             args.cache_dir.mkdir(parents=True, exist_ok=True)
             doc = execute_in(args.cache_dir)
+            doc["temp_cleaned"] = False
             save_json(args.cache_dir / f"{args.year}.json", doc)
         else:
             with tempfile.TemporaryDirectory(prefix="codyssey-") as tmp:
                 doc = execute_in(Path(tmp))
+            doc["temp_cleaned"] = True
 
     identities = dict(doc.get("identities") or {})
     if args.github_id:
@@ -1142,7 +1288,7 @@ def main() -> int:
     render_html(payload, output_path)
     if args.csv_dir:
         write_csv_exports(args.csv_dir, doc, args.exclude)
-    print_summary(payload, output_path)
+    print_summary(payload, output_path, doc)
     return 0
 
 

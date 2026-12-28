@@ -48,8 +48,8 @@ Include the explanation **directly in the visible question text shown to the use
 - **Without reusing existing local repositories, cloning large or frequently used repos from scratch can take noticeably longer and consume substantial temporary disk space.**
 
 Then present the user with these three options **in this exact order**, marking option 1 as recommended:
-1. **(Recommended) Let the agent find existing local repos** to reuse Git objects and save time and temporary disk space.
-   - **Strict discovery boundary when the user picks option 1**: check only common code roots if they exist (`~/Documents`, `~/Projects`, `~/Code`, `~/Workspace`, `~/Developer`, `~/src`, `~/git`, `~/repos`) and workspace path metadata in known agent configs, max depth 3, and pass them via `--local-dir` / `--local-repo`. **Never** run `find ~`, never touch `~/Desktop`, `~/Downloads`, or OS privacy-protected folders, and never read chat transcripts, secrets, or repository source files.
+1. **(Recommended) Let Codyssey automatically find existing local repos** (`--auto-local`) to reuse Git objects and save time and temporary disk space.
+   - When the user picks option 1, simply pass `--auto-local` to `scripts/codyssey.py`—do **not** manually `find ~` or read `~/.claude.json`, `~/.codex/config.toml`, or editor configs into your context. The script itself safely extracts only directory paths locally from Claude Code, Codex, Antigravity, Cursor, VS Code, Windsurf, and common code roots (`~/Documents`, `~/Projects`, `~/Code`, `~/Workspace`, `~/Developer`, `~/src`, `~/git`, `~/repos`), max depth 3, skipping `~/Desktop`, `~/Downloads`, and OS privacy folders.
 2. **Provide one or more root code directories** (e.g., `~/Projects`, `~/Work`) for `--local-dir` (repeatable, read-only, max depth 3).
 3. **Do not provide any local directory** — fetch everything directly into an auto-cleaned temporary directory (zero disk leftovers on exit).
 
@@ -74,6 +74,7 @@ Allow a generous command timeout (at least 5–10 minutes) for accounts with man
 If the user opted in to the year-end summary, create a private temp directory (`WORK_TMP=$(mktemp -d -t codyssey-work)`) and pass `--save-snapshot "$WORK_TMP/snap.json" --digest-out "$WORK_TMP/digest.json"` on this first run so you do not fetch twice.
 
 Useful flags:
+- `--auto-local` — auto-discover existing local repos from common code dirs and Claude Code / Codex / Antigravity / Cursor / VS Code workspace metadata (read-only, only use after user picks Option 1).
 - `--local-dir <dir>` / `--local-repo <path>` — reuse existing local Git objects before fetching remote delta (repeatable, read-only).
 - `--cache-dir <dir>` — persist bare repos and `<YEAR>.json` snapshot instead of using an auto-cleaned temp directory (enables fast `--offline` rebuilds).
 - `--save-snapshot <path>` — save a lightweight JSON snapshot for fast re-rendering via `--from-snapshot`.
@@ -120,4 +121,5 @@ If you cloned the skill into `"$SKILL_DIR"` in Step 1, remove it now (`rm -rf "$
 **Do not auto-open the browser** (`open` / `xdg-open`) unless the user explicitly asks. Using the script's final `SUMMARY_JSON={...}` line, reply concisely with:
 - A **prominent clickable link** to the generated HTML file right at the top (e.g. `[codyssey-2026.html](file:///abs/path/to/codyssey-2026.html)`)
 - Key headline numbers (lines added/deleted, commits, active days, repos, top languages)
+- **Repository sourcing & cleanup summary**: list which repositories reused local copies (`reused_local_repos`), state that the remaining repositories (`temp_cloned_repos` count/names) were fetched into a temporary directory, and explicitly confirm that all temporary directories have been cleaned up (`temp_dir_cleaned: true`, plus any temporary skill/notes directories you removed)
 - Any incomplete repositories listed in `issues`, if non-empty
