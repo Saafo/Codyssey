@@ -13,7 +13,7 @@ Read and follow [SKILL.md](SKILL.md) before running commands.
    - If neither platform is authenticated, guide the user to configure `gh` / `glab`.
    - If only one platform is authenticated, confirm whether to run for that platform alone (skipping the other) or configure the missing one first.
 2. **Ask before local repo reuse**: briefly note that cloud APIs cannot compute accurate per-author filtered line counts—so read-only local Git analysis is required, strictly for local statistics with nothing ever uploaded—then present 3 choices **in this exact order**: (1) *(Recommended)* let the agent locate local repos from known workspaces/configs, (2) user supplies one or more root code directories (`--local-dir`, repeatable), or (3) clone into an auto-cleaned temporary directory with no local directory.
-3. **Optional year-end notes (consent-first)**: ask if the user wants 4 emotional note variations (for the webpage) plus a short shareable caption (for the mobile poster) drafted from a tiny commit-title digest (`--digest-out` + `--save-snapshot` → `--notes-file`, no source code read, no numbers or internal repo slugs in the prose).
+3. **Optional year-end summary (consent-first)**: ask simply whether the user wants a short year-end summary (`年度小结` in Chinese—never `寄语`) added to the report based only on commit titles (no source code read). Keep the option labels minimal (e.g. `好的` / `不用`, or `Yes` / `No`)—never expose internal details like "4 variations", "bilingual", or "poster caption" in the prompt. If the user agrees, follow Step 5 of `SKILL.md` (`--digest-out` + `--save-snapshot` → `--notes-file`).
 4. **Run the locked generator**:
    ```bash
    python3 scripts/codyssey.py [YEAR] --output ./codyssey-[YEAR].html

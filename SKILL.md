@@ -47,7 +47,7 @@ Then present the user with these three options **in this exact order**, marking 
 
 Keep this exact 1 → 2 → 3 ordering when prompting the user. Only scan outside the current workspace if the user explicitly picks option 1 or provides paths in option 2.
 
-At the same time (or right after generation), ask whether the user also wants **optional AI-written year-end notes** embedded in the report (read-only from a tiny ~1.5k-token commit-title digest; never reads source code).
+At the same time (or right after generation), ask simply whether the user wants a short AI-written **year-end summary** (in Chinese, call it `年度小结`—never `寄语`) added to the report, noting briefly that it only reads commit titles and never reads source code. Keep the question and option labels minimal (e.g. `好的` / `不用` in Chinese, or `Yes` / `No` in English)—**do not** expose internal implementation details such as "4 variations", "bilingual", "poster caption", or token counts in the prompt or choices.
 
 ### 4. Generate the report
 Infer the target year from the user's request (omit `YEAR` to default to the current calendar year):
@@ -71,7 +71,7 @@ Useful flags:
 - `--email <addr>` — match an additional Git author email (repeatable).
 - `--exclude <glob>` — treat extra file globs as generated output (repeatable).
 
-### 5. Optional: Write personal year-end notes (only with explicit user consent)
+### 5. Optional: Write personal year-end summary (only with explicit user consent)
 If the user opted in:
 1. Read ONLY `/tmp/codyssey-digest.json` (never read raw diffs or full commit logs).
 2. Write `/tmp/codyssey-notes.json` with this exact structure:

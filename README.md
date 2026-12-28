@@ -57,7 +57,7 @@ Common options:
 - **Global Filters**: Expandable filter popover for platform, branch scope (default vs. other branches), file scope (code vs. all text), and searchable multi-select repositories
 - **Bilingual & Theme-Aware**: Auto-detects browser language (ZH / EN) and system light/dark theme, both manually switchable
 - **Charts**: 52-week contribution calendar (2D & 3D isometric log-scale view), monthly additions/deletions, cumulative net curve, Linguist language evolution & churn rate, interactive repository treemap, monthly repository stacked bars, commit size histogram, commit intent breakdown, peak day highlights, and daily latest-commit scatter plot (07:00 next-day cutoff)
-- **Optional Year-End Notes**: Consent-first AI summary drafted from a ~1.5k-token commit-title digest (never reads source code), offering 4 switchable emotional voices on the page plus a shareable closing caption on the mobile poster
+- **Optional Year-End Summary**: Consent-first AI summary drafted from a compact commit-title digest (never reads source code), with switchable voices on the page and a shareable closing caption on the mobile poster
 - **Mobile Share Card**: One-click offline vertical Retina PNG poster generated in-browser via Canvas, with toggles for platform filter, account handles, and closing note
 
 ## Methodology
