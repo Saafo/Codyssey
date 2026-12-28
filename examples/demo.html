@@ -781,7 +781,7 @@ const I18N = {
     allPlatforms: '全部平台', allBranches: '所有分支', defaultBranch: '默认分支', otherBranch: '其他分支',
     codeOnly: '仅代码', allText: '全部文本', allRepos: '全部仓库', reset: '重置',
     searchRepo: '搜索仓库…', selectedRepos: n => `已选 ${n} 个仓库`, selectAll: '全选', deselectAll: '全不选',
-    midnightLabel: '00:00 午夜', nextDayPrefix: '次日 ', afterMidnightZone: '次日凌晨',
+    afterMidnightZone: '次日凌晨',
     shareBtn: '分享', shareTitle: '分享长图', shareTip: '生成分享图片', saveImage: '保存图片', nativeShare: '分享',
     shareDisplayLbl: '展示内容', showIdsOpt: '个人 ID', showNoteOpt: '年度小结', cycleNoteTip: '换一条',
     posterPeakSub: d => `${d} 单日最高`, posterLatestSub: d => `${d} 最晚提交`, posterCommitsVal: n => `${n} 次提交`,
@@ -822,7 +822,7 @@ const I18N = {
     allPlatforms: 'All Platforms', allBranches: 'All Branches', defaultBranch: 'Default', otherBranch: 'Other',
     codeOnly: 'Code Only', allText: 'All Text', allRepos: 'All Repositories', reset: 'Reset',
     searchRepo: 'Filter repos…', selectedRepos: n => `${n} repos`, selectAll: 'All', deselectAll: 'None',
-    midnightLabel: '00:00 Midnight', nextDayPrefix: 'Next ', afterMidnightZone: 'After midnight',
+    afterMidnightZone: 'After midnight',
     shareBtn: 'Share', shareTitle: 'Share Card', shareTip: 'Generate share card', saveImage: 'Save Image', nativeShare: 'Share',
     shareDisplayLbl: 'Display', showIdsOpt: 'Account handles', showNoteOpt: 'Year summary', cycleNoteTip: 'Switch',
     posterPeakSub: d => `Peak on ${d}`, posterLatestSub: d => `Latest on ${d}`, posterCommitsVal: n => `${n} commits`,
@@ -1752,7 +1752,7 @@ function renderMemories(dayLines, codingDays, bestSingle) {
   const yFor = o => yTop + ((o - minTick) / ySpan) * (yBot - yTop);
 
   let scSvg = '';
-  const xL = 78, xR = 648;
+  const xL = 60, xR = 648;
   // Soft purple band background drawn first
   if (maxTick > 17) {
     const yMid = yFor(17);
@@ -1770,17 +1770,21 @@ function renderMemories(dayLines, codingDays, bestSingle) {
   const maxExisting = Math.max(...tickSet);
   if (maxTick - maxExisting >= 1.5) tickSet.add(maxTick);
 
-  const fmtTick = o => {
-    if (o === 17) return t.midnightLabel;
-    const hr = (o + 7) % 24;
-    const hh = `${String(hr).padStart(2, '0')}:00`;
-    return o > 17 ? `${t.nextDayPrefix}${hh}` : hh;
-  };
-  // Draw gridlines before scatter dots and zone badge
+  // Draw gridlines before scatter dots and zone badge; keep all HH:00 digits in one straight column with "+1" superscript
+  const numX = xL - 16;
   for (const o of [...tickSet].sort((a, b) => a - b)) {
     const y = yFor(o), isMid = o === 17;
+    const hr = (o + 7) % 24;
+    const hh = `${String(hr).padStart(2, '0')}:00`;
     scSvg += `<line x1="${xL}" y1="${y.toFixed(1)}" x2="${xR}" y2="${y.toFixed(1)}" stroke="${isMid ? 'var(--purple)' : 'var(--border-soft)'}" stroke-width="${isMid ? 1.3 : 1}" ${isMid ? 'stroke-dasharray="4 3"' : ''}/>`;
-    scSvg += `<text x="${xL - 6}" y="${(y + 3).toFixed(1)}" text-anchor="end" class="axis" ${isMid ? 'style="fill:var(--purple);font-weight:600"' : ''}>${esc(fmtTick(o))}</text>`;
+    if (o > 17) {
+      scSvg += `<text x="${numX}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" class="axis">${hh}</text>`;
+      scSvg += `<text x="${numX + 1.5}" y="${(y - 0.5).toFixed(1)}" text-anchor="start" font-size="7.5" font-weight="700" fill="var(--purple)">+1</text>`;
+    } else if (isMid) {
+      scSvg += `<text x="${numX}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" class="axis" style="fill:var(--purple);font-weight:600">00:00</text>`;
+    } else {
+      scSvg += `<text x="${numX}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" class="axis">${hh}</text>`;
+    }
   }
   t.months.forEach((m, i) => {
     scSvg += `<text x="${(xL + 16 + i * ((xR - xL - 32) / 11)).toFixed(1)}" y="164" text-anchor="middle" class="axis">${m}</text>`;
