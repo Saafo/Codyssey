@@ -984,6 +984,11 @@ def print_summary(payload: dict, output_path: Path):
     print("SUMMARY_JSON=" + json.dumps(summary, ensure_ascii=False), flush=True)
 
 
+def default_target_year(now: dt.datetime | None = None) -> int:
+    now = now or dt.datetime.now()
+    return now.year - 1 if now.month == 1 else now.year
+
+
 def run_check(args) -> int:
     has_git = bool(shutil.which("git"))
     has_gh = bool(shutil.which("gh"))
@@ -996,13 +1001,20 @@ def run_check(args) -> int:
         "glab_installed": has_glab,
         "github": None,
         "gitlab": [],
+        "errors": [],
     }
     if use_gh:
-        u = gh_api("user")
-        info["github"] = {"login": u["login"], "protocol": gh_git_protocol()}
+        try:
+            u = gh_api("user")
+            info["github"] = {"login": u["login"], "protocol": gh_git_protocol()}
+        except Exception as exc:
+            info["errors"].append({"platform": "github", "error": str(exc).strip()[-240:]})
     for h in gl_hosts:
-        u = glab_api(h, "user")
-        info["gitlab"].append({"host": h, "login": u["username"], "protocol": glab_git_protocol(h)})
+        try:
+            u = glab_api(h, "user")
+            info["gitlab"].append({"host": h, "login": u["username"], "protocol": glab_git_protocol(h)})
+        except Exception as exc:
+            info["errors"].append({"platform": "gitlab", "host": h, "error": str(exc).strip()[-240:]})
     info["ready"] = bool(has_git and (info["github"] or info["gitlab"]))
     print(json.dumps(info, ensure_ascii=False, indent=2))
     return 0 if info["ready"] else 2
@@ -1011,7 +1023,13 @@ def run_check(args) -> int:
 def main() -> int:
     os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("year", type=int, nargs="?", default=dt.datetime.now().year, help="Target year (default: current year)")
+    parser.add_argument(
+        "year",
+        type=int,
+        nargs="?",
+        default=default_target_year(),
+        help="Target year (default: previous year in January, current year from February onward)",
+    )
     parser.add_argument("-o", "--output", type=Path, default=None, help="Output HTML path (default: ./codyssey-<YEAR>.html)")
     parser.add_argument("--check", action="store_true", help="Check git, gh, and glab auth readiness without fetching")
     parser.add_argument("--cache-dir", type=Path, default=None, help="Optional persistent cache dir (default: auto-cleaned temp dir)")

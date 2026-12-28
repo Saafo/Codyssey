@@ -22,7 +22,7 @@ Requirements: Python 3.9+, `git`, and at least one authenticated CLI (`gh auth l
 # 1. Verify local git / gh / glab readiness
 python3 scripts/codyssey.py --check
 
-# 2. Generate report for the current year (cleans up temporary Git cache on exit)
+# 2. Generate report (previous year in January, current year from Feb onward; auto-cleans temp cache)
 python3 scripts/codyssey.py --output ./codyssey.html
 ```
 
