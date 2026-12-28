@@ -800,7 +800,7 @@ const I18N = {
     highlights: '高光与深夜', peakCommits: '提交最密集', peakLines: '改动最多', peakSingle: '单次改动最大',
     latestDaily: '每日最晚提交', cutoffNote: '次日 07:00 为界',
     latestOn: d => `${d} 最晚`, pastMidnight: '跨过午夜', medianEnd: '收工中位数',
-    expandMore: n => `展开其余 ${n} 项`, collapse: '收起',
+    expandMore: n => `展开其余 ${n} 项`, expandMoreNights: n => `展开其余 ${n} 个夜晚`, collapse: '收起',
     viewAllRepos: n => `展开全部 ${n} 个仓库`, hideAllRepos: '收起仓库明细',
     auditTitle: '统计口径与文件分类核对',
     auditMeta: (t, dup, m, co) => `扫描 ${t} 个候选仓库，排除 ${dup} 条重复提交，另识别 ${m} 条合并提交与 ${co} 条共同署名提交，行数仅统计作者提交`,
@@ -841,7 +841,7 @@ const I18N = {
     highlights: 'Highlights & Late Nights', peakCommits: 'Most Commits', peakLines: 'Most Lines Changed', peakSingle: 'Largest Commit',
     latestDaily: 'Latest Daily Commits', cutoffNote: '07:00 next-day cutoff',
     latestOn: d => `Latest on ${d}`, pastMidnight: 'Past Midnight', medianEnd: 'Median Cutoff',
-    expandMore: n => `Show ${n} more`, collapse: 'Collapse',
+    expandMore: n => `Show ${n} more`, expandMoreNights: n => `Show ${n} more ${n === 1 ? 'night' : 'nights'}`, collapse: 'Collapse',
     viewAllRepos: n => `Show all ${n} repositories`, hideAllRepos: 'Hide repository table',
     auditTitle: 'Methodology & File Classification',
     auditMeta: (t, dup, m, co) => `Scanned ${t} repositories, deduplicated ${dup} commits, excluded ${m} merges and ${co} co-authored commits from line totals`,
@@ -1815,7 +1815,7 @@ function renderMemories(dayLines, codingDays, bestSingle) {
   const ml = el('moreLateBtn');
   const rem = Math.min(30, lateArr.length) - 6;
   ml.style.display = rem > 0 ? 'block' : 'none';
-  ml.textContent = state.moreLate ? t.collapse : t.expandMore(rem);
+  ml.textContent = state.moreLate ? t.collapse : t.expandMoreNights(rem);
 }
 
 function renderAudit(kindTotals) {
