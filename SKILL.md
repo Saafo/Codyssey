@@ -11,7 +11,7 @@ Generate a consistent, offline single-file HTML annual code report using the use
 
 1. **Use the bundled script and locked template.** Always run `scripts/codyssey.py` against `templates/report.html`. Never hand-write custom HTML or redesign the report unless the user explicitly asks to customize the template.
 2. **Read-only remote access, zero leftover cache.** By default, the script fetches bare Git history into an OS temporary directory and deletes it automatically on exit. Never modify the user's working repositories or push anything.
-3. **Consent before local repository discovery.** Never scan directories outside the current workspace or inspect other agents' workspace lists without asking the user first.
+3. **Blocking consent before scanning or fetching.** Always stop and wait for the user's explicit answer in Step 3 before scanning directories outside the current workspace or running `scripts/codyssey.py`. Never assume a default choice or start fetching while asking.
 4. **Never write personal reports into this skill repository.** Save output HTML to the user's current working directory (or a path they specify).
 
 ## Step-by-Step Workflow
@@ -37,8 +37,10 @@ Handle the JSON output as follows:
 - **Only one platform is authenticated** (e.g., `github` is ready and `gitlab` is empty, or vice versa): let the user know which platform is detected and ask whether to **proceed with just that platform** (skipping the other) or pause to configure the second one first. Single-platform runs are fully supported—users do not need both `gh` and `glab`.
 - **Both platforms are authenticated**: proceed directly to Step 3.
 
-### 3. Ask how to source local Git repositories (and optional year-end note)
-Before fetching, briefly explain **why** local Git clones are needed and reassure the user on privacy: GitHub and GitLab cloud APIs cannot accurately compute per-author line counts by language, exclude generated/lock/localization files, or deduplicate mirrors and rebases via `git patch-id`, so Codyssey performs read-only local `git` diff analysis (using an auto-cleaned temporary directory by default). Emphasize that repositories are fetched **strictly for local statistics and nothing is ever uploaded**.
+### 3. Ask how to source local Git repositories & optional year-end summary (blocking)
+**This step is strictly blocking:** stop and wait for the user's reply before scanning any directories outside the current workspace or running `scripts/codyssey.py`. Never default to one option or start fetching in parallel.
+
+Include the privacy explanation **directly in the visible question text shown to the user** (never leave it only in internal thinking/reasoning, and include it in the question prompt itself even when using a structured choice tool): explain that cloud APIs cannot accurately count per-author lines by language or deduplicate identical changes, so Codyssey performs read-only local Git analysis, never uploads code or reports, and automatically cleans up temporary clones when finished.
 
 Then present the user with these three options **in this exact order**, marking option 1 as recommended:
 1. **(Recommended) Let the agent find existing local repos** (e.g., from known workspaces or local agent workspace configs) and pass them via `--local-dir` / `--local-repo` to reuse Git objects and save bandwidth and time.
@@ -47,7 +49,7 @@ Then present the user with these three options **in this exact order**, marking 
 
 Keep this exact 1 → 2 → 3 ordering when prompting the user. Only scan outside the current workspace if the user explicitly picks option 1 or provides paths in option 2.
 
-At the same time (or right after generation), ask simply whether the user wants a short AI-written **year-end summary** (in Chinese, call it `年度小结`—never `寄语`) added to the report, noting briefly that it only reads commit titles and never reads source code. Keep the question and option labels minimal (e.g. `好的` / `不用` in Chinese, or `Yes` / `No` in English)—**do not** expose internal implementation details such as "4 variations", "bilingual", "poster caption", or token counts in the prompt or choices.
+In the same blocking turn (or right after generation), ask simply whether the user wants a short AI-written **year-end summary** (in Chinese, call it `年度小结`—never `寄语`) added to the report, noting briefly in the visible question that it only reads commit titles and never reads source code. Keep the option labels minimal (e.g. `好的` / `不用` in Chinese, or `Yes` / `No` in English)—**do not** expose internal implementation details such as "4 variations", "bilingual", "poster caption", or token counts in the prompt or choices.
 
 ### 4. Generate the report
 Infer the target year from the user's request (omit `YEAR` to default to the current calendar year):
