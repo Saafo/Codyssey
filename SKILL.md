@@ -40,12 +40,12 @@ Handle the JSON output as follows:
 ### 3. Ask how to source local Git repositories
 Before fetching, briefly explain **why** local Git clones are needed and reassure the user on privacy: GitHub and GitLab cloud APIs cannot accurately compute per-author line counts by language, exclude generated/lock/localization files, or deduplicate mirrors and rebases via `git patch-id`, so Codyssey performs read-only local `git` diff analysis (using an auto-cleaned temporary directory by default). Emphasize that repositories are fetched **strictly for local statistics and nothing is ever uploaded**.
 
-Then offer the user three options:
-1. **Let the agent find existing local repos** (e.g., from known workspaces or local agent workspace configs) and pass them via `--local-dir` / `--local-repo` to reuse Git objects and save bandwidth and time.
+Then present the user with these three options **in this exact order**, marking option 1 as recommended:
+1. **(Recommended) Let the agent find existing local repos** (e.g., from known workspaces or local agent workspace configs) and pass them via `--local-dir` / `--local-repo` to reuse Git objects and save bandwidth and time.
 2. **Provide one or more root code directories** (e.g., `~/Projects`, `~/Work`) for `--local-dir` (repeatable, read-only, max depth 3).
 3. **Do not provide any local directory** — fetch everything directly into an auto-cleaned temporary directory (zero disk leftovers on exit).
 
-Only scan outside the current workspace if the user explicitly picks option 1 or provides paths in option 2.
+Keep this exact 1 → 2 → 3 ordering when prompting the user. Only scan outside the current workspace if the user explicitly picks option 1 or provides paths in option 2.
 
 ### 4. Generate the report
 Infer the target year from the user's request (omit `YEAR` to default to the current calendar year):

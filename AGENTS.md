@@ -12,7 +12,7 @@ Read and follow [SKILL.md](SKILL.md) before running commands.
    ```
    - If neither platform is authenticated, guide the user to configure `gh` / `glab`.
    - If only one platform is authenticated, confirm whether to run for that platform alone (skipping the other) or configure the missing one first.
-2. **Ask before local repo reuse**: briefly note that cloud APIs cannot compute accurate per-author filtered line counts—so read-only local Git analysis is required, strictly for local statistics with nothing ever uploaded—then offer 3 choices: (1) let the agent locate local repos from known workspaces/configs, (2) user supplies one or more root code directories (`--local-dir`, repeatable), or (3) clone into an auto-cleaned temporary directory with no local directory.
+2. **Ask before local repo reuse**: briefly note that cloud APIs cannot compute accurate per-author filtered line counts—so read-only local Git analysis is required, strictly for local statistics with nothing ever uploaded—then present 3 choices **in this exact order**: (1) *(Recommended)* let the agent locate local repos from known workspaces/configs, (2) user supplies one or more root code directories (`--local-dir`, repeatable), or (3) clone into an auto-cleaned temporary directory with no local directory.
 3. **Run the locked generator**:
    ```bash
    python3 scripts/codyssey.py [YEAR] --output ./codyssey-[YEAR].html
