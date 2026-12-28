@@ -210,30 +210,34 @@
   .ki b { display: block; font-size: 22px; font-weight: 700; color: var(--fg-strong); letter-spacing: -0.5px; line-height: 1.2; }
   .ki span { font-size: 11.5px; color: var(--muted); }
 
-  /* Optional Year-End Editorial Note (between Hero and Calendar, zero tone labels) */
+  /* Optional Year-End Editorial Note (Q3 serif + fading hairlines + B1 inline button) */
   .note-card {
-    background: color-mix(in srgb, var(--surface) 88%, transparent);
-    border: 1px solid var(--border-soft);
-    border-left: 3px solid var(--blue);
-    border-radius: 10px;
-    padding: 15px 46px 15px 18px;
-    margin-bottom: 18px;
     position: relative;
+    padding: 16px 2px;
+    margin-bottom: 20px;
   }
-  .note-cycle {
-    position: absolute; top: 10px; right: 10px;
-    width: 28px; height: 28px; border-radius: 7px;
-    border: 1px solid transparent; background: transparent; color: var(--muted);
-    cursor: pointer; display: grid; place-items: center;
-    transition: color .15s, background .15s, border-color .15s;
+  .note-card::before, .note-card::after {
+    content: ""; display: block; height: 1px;
+    background: linear-gradient(90deg, var(--border) 0%, var(--border-soft) 68%, transparent 100%);
+    position: absolute; left: 0; right: 0;
   }
-  .note-cycle:hover { color: var(--fg-strong); background: var(--bg); border-color: var(--border-soft); }
-  .note-cycle svg { transition: transform .35s cubic-bezier(.22,1,.36,1); }
-  .note-text {
-    font-size: 13.5px; line-height: 1.78; color: var(--fg);
-    transition: opacity .15s ease;
+  .note-card::before { top: 0; }
+  .note-card::after { bottom: 0; }
+  .note-p {
+    font-family: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
+    font-size: 15px; line-height: 1.9; color: var(--fg-strong); letter-spacing: 0.2px;
   }
+  .note-text { transition: opacity .15s ease; }
   .note-text.fade { opacity: 0; }
+  .note-cycle {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 22px; height: 22px; margin-left: 5px; border-radius: 6px;
+    border: 1px solid transparent; background: transparent; color: var(--muted);
+    cursor: pointer; vertical-align: middle; position: relative; top: -1.5px;
+    opacity: .72; transition: color .15s, background .15s, border-color .15s, opacity .15s;
+  }
+  .note-cycle:hover { opacity: 1; color: var(--fg-strong); background: var(--surface); border-color: var(--border-soft); }
+  .note-cycle svg { transition: transform .35s cubic-bezier(.22,1,.36,1); }
 
   /* Grid & Panel */
   .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
@@ -387,7 +391,7 @@
     opacity: 0; transition: opacity .08s; white-space: nowrap; max-width: 320px; overflow: hidden; text-overflow: ellipsis;
   }
 
-  /* Share Poster Modal */
+  /* Share Poster Modal (M3 side-by-side on desktop, stacked on mobile) */
   .modal-bg {
     position: fixed; inset: 0; z-index: 90;
     background: rgba(1, 4, 9, .72);
@@ -399,56 +403,82 @@
   .modal-bg.open { opacity: 1; pointer-events: auto; }
   .modal-card {
     background: var(--surface-2); border: 1px solid var(--border);
-    border-radius: 14px; padding: 16px; box-shadow: var(--shadow);
-    display: flex; flex-direction: column; align-items: center; gap: 14px;
-    max-width: 360px; width: 100%;
+    border-radius: 14px; padding: 18px; box-shadow: var(--shadow);
+    display: flex; flex-direction: column; gap: 14px;
+    max-width: 580px; width: 100%; max-height: 92vh; overflow-y: auto;
     transform: translateY(8px) scale(.98); transition: transform .18s ease;
   }
   .modal-bg.open .modal-card { transform: translateY(0) scale(1); }
   .modal-top { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .modal-top-r { display: flex; align-items: center; gap: 6px; }
-  .modal-title { font-size: 13px; font-weight: 600; color: var(--fg-strong); }
-  .modal-bar {
-    width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap;
-  }
-  .modal-toggles { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .modal-seg {
-    display: inline-flex; background: var(--bg); border: 1px solid var(--border-soft);
-    border-radius: 7px; padding: 2px; gap: 2px;
-  }
-  .modal-seg button {
-    border: 0; background: transparent; color: var(--muted);
-    padding: 3px 8px; border-radius: 5px; font: inherit; font-size: 11px; font-weight: 500; cursor: pointer;
-    transition: background .14s, color .14s;
-  }
-  .modal-seg button.active { background: var(--surface); color: var(--fg-strong); }
-  .modal-toggle {
-    display: inline-flex; align-items: center; gap: 6px;
-    padding: 3px 9px; border-radius: 7px;
-    border: 1px solid var(--border); background: var(--surface);
-    color: var(--fg); font: inherit; font-size: 11.5px; font-weight: 500; cursor: pointer;
-    user-select: none; transition: border-color .15s; flex-shrink: 0;
-  }
-  .modal-toggle:hover { border-color: var(--muted); }
-  .modal-toggle input { accent-color: var(--blue); cursor: pointer; margin: 0; }
+  .modal-title { font-size: 13.5px; font-weight: 600; color: var(--fg-strong); }
   .modal-close {
     width: 26px; height: 26px; border-radius: 6px; border: 0;
     background: transparent; color: var(--muted); font-size: 16px; cursor: pointer;
     display: grid; place-items: center;
   }
   .modal-close:hover { background: var(--surface); color: var(--fg-strong); }
+
+  .modal-body {
+    display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr); gap: 18px; align-items: stretch;
+  }
+  .poster-stage { display: flex; align-items: center; justify-content: center; min-width: 0; }
   .poster-preview {
-    width: 100%; max-height: 66vh; object-fit: contain;
+    width: 100%; max-height: 74vh; object-fit: contain;
     border-radius: 12px; border: 1px solid var(--border-soft);
     display: block;
   }
-  .modal-actions { width: 100%; display: flex; gap: 8px; }
+  .modal-side {
+    display: flex; flex-direction: column; justify-content: space-between; gap: 16px; min-width: 0;
+  }
+  .modal-groups { display: flex; flex-direction: column; gap: 14px; }
+  .modal-grp { display: flex; flex-direction: column; gap: 7px; }
+  .modal-lbl { font-size: 11.5px; color: var(--muted); font-weight: 500; }
+  .modal-seg {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px;
+    background: var(--bg); border: 1px solid var(--border-soft);
+    border-radius: 8px; padding: 2px;
+  }
+  .modal-seg button {
+    border: 0; background: transparent; color: var(--muted);
+    padding: 5px 6px; border-radius: 6px; font: inherit; font-size: 11.5px; font-weight: 500; cursor: pointer;
+    transition: background .14s, color .14s;
+  }
+  .modal-seg button.active { background: var(--surface); color: var(--fg-strong); box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+
+  .modal-switch-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 9px 11px; border-radius: 9px;
+    background: var(--bg); border: 1px solid var(--border-soft);
+    font-size: 12.5px; color: var(--fg); cursor: pointer; user-select: none;
+    transition: border-color .15s;
+  }
+  .modal-switch-row:hover { border-color: var(--border); }
+  .sw-input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .sw-track {
+    width: 32px; height: 18px; border-radius: 99px; background: var(--border);
+    position: relative; flex-shrink: 0; transition: background .18s;
+  }
+  .sw-track::after {
+    content: ""; position: absolute; left: 2px; top: 2px;
+    width: 14px; height: 14px; border-radius: 50%; background: #fff;
+    transition: transform .18s cubic-bezier(.22,1,.36,1);
+  }
+  .sw-input:checked + .sw-track { background: var(--blue); }
+  .sw-input:checked + .sw-track::after { transform: translateX(14px); }
+
+  .modal-actions { width: 100%; display: flex; flex-direction: column; gap: 8px; }
   .btn-primary {
-    flex: 1; justify-content: center; padding: 8px 14px;
+    width: 100%; justify-content: center; padding: 9px 14px;
     background: var(--green); border-color: transparent; color: #fff; font-weight: 600;
   }
   .btn-primary:hover { filter: brightness(1.08); border-color: transparent; }
-  .btn-sec { flex: 1; justify-content: center; padding: 8px 14px; }
+  .btn-sec { width: 100%; justify-content: center; padding: 8px 14px; }
+  @media (max-width: 600px) {
+    .modal-card { max-width: 360px; padding: 14px; }
+    .modal-body { grid-template-columns: 1fr; gap: 12px; }
+    .poster-preview { max-height: 52vh; }
+    .modal-actions { flex-direction: row; }
+  }
 
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
@@ -529,10 +559,7 @@
       </div>
 
       <div class="note-card" id="noteCard" style="display:none">
-        <button class="note-cycle" id="noteCycleBtn" type="button">
-          <svg id="noteCycleIco" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.35-3.6"/><path d="M13.5 2.5v2.8h-2.8"/></svg>
-        </button>
-        <p class="note-text" id="noteText"></p>
+        <p class="note-p"><span class="note-text" id="noteText"></span><button class="note-cycle" id="noteCycleBtn" type="button"><svg id="noteCycleIco" width="13.5" height="13.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.35-3.6"/><path d="M13.5 2.5v2.8h-2.8"/></svg></button></p>
       </div>
 
       <div class="panel">
@@ -560,10 +587,7 @@
     <div class="ch-head"><h2 class="ch-title" data-t="monthlyTrends"></h2></div>
     <div class="two">
       <div class="note-card" id="noteCard" style="display:none">
-        <button class="note-cycle" id="noteCycleBtn" type="button">
-          <svg id="noteCycleIco" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.35-3.6"/><path d="M13.5 2.5v2.8h-2.8"/></svg>
-        </button>
-        <p class="note-text" id="noteText"></p>
+        <p class="note-p"><span class="note-text" id="noteText"></span><button class="note-cycle" id="noteCycleBtn" type="button"><svg id="noteCycleIco" width="13.5" height="13.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.35-3.6"/><path d="M13.5 2.5v2.8h-2.8"/></svg></button></p>
       </div>
 
       <div class="panel">
@@ -571,10 +595,7 @@
         <svg id="freq" width="100%" viewBox="0 0 360 154"></svg>
       </div>
       <div class="note-card" id="noteCard" style="display:none">
-        <button class="note-cycle" id="noteCycleBtn" type="button">
-          <svg id="noteCycleIco" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.35-3.6"/><path d="M13.5 2.5v2.8h-2.8"/></svg>
-        </button>
-        <p class="note-text" id="noteText"></p>
+        <p class="note-p"><span class="note-text" id="noteText"></span><button class="note-cycle" id="noteCycleBtn" type="button"><svg id="noteCycleIco" width="13.5" height="13.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.35-3.6"/><path d="M13.5 2.5v2.8h-2.8"/></svg></button></p>
       </div>
 
       <div class="panel">
@@ -589,10 +610,7 @@
     <div class="lang-seg" id="langSeg"></div>
     <div class="two">
       <div class="note-card" id="noteCard" style="display:none">
-        <button class="note-cycle" id="noteCycleBtn" type="button">
-          <svg id="noteCycleIco" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.35-3.6"/><path d="M13.5 2.5v2.8h-2.8"/></svg>
-        </button>
-        <p class="note-text" id="noteText"></p>
+        <p class="note-p"><span class="note-text" id="noteText"></span><button class="note-cycle" id="noteCycleBtn" type="button"><svg id="noteCycleIco" width="13.5" height="13.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.35-3.6"/><path d="M13.5 2.5v2.8h-2.8"/></svg></button></p>
       </div>
 
       <div class="panel">
@@ -601,10 +619,7 @@
         <svg id="stream" width="100%" viewBox="0 0 360 156"></svg>
       </div>
       <div class="note-card" id="noteCard" style="display:none">
-        <button class="note-cycle" id="noteCycleBtn" type="button">
-          <svg id="noteCycleIco" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.35-3.6"/><path d="M13.5 2.5v2.8h-2.8"/></svg>
-        </button>
-        <p class="note-text" id="noteText"></p>
+        <p class="note-p"><span class="note-text" id="noteText"></span><button class="note-cycle" id="noteCycleBtn" type="button"><svg id="noteCycleIco" width="13.5" height="13.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.35-3.6"/><path d="M13.5 2.5v2.8h-2.8"/></svg></button></p>
       </div>
 
       <div class="panel">
@@ -649,10 +664,7 @@
     <div class="ch-head"><h2 class="ch-title" data-t="commitPatterns"></h2></div>
     <div class="two">
       <div class="note-card" id="noteCard" style="display:none">
-        <button class="note-cycle" id="noteCycleBtn" type="button">
-          <svg id="noteCycleIco" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.35-3.6"/><path d="M13.5 2.5v2.8h-2.8"/></svg>
-        </button>
-        <p class="note-text" id="noteText"></p>
+        <p class="note-p"><span class="note-text" id="noteText"></span><button class="note-cycle" id="noteCycleBtn" type="button"><svg id="noteCycleIco" width="13.5" height="13.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.35-3.6"/><path d="M13.5 2.5v2.8h-2.8"/></svg></button></p>
       </div>
 
       <div class="panel">
@@ -660,10 +672,7 @@
         <svg id="hist" width="100%" viewBox="0 0 340 148"></svg>
       </div>
       <div class="note-card" id="noteCard" style="display:none">
-        <button class="note-cycle" id="noteCycleBtn" type="button">
-          <svg id="noteCycleIco" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.35-3.6"/><path d="M13.5 2.5v2.8h-2.8"/></svg>
-        </button>
-        <p class="note-text" id="noteText"></p>
+        <p class="note-p"><span class="note-text" id="noteText"></span><button class="note-cycle" id="noteCycleBtn" type="button"><svg id="noteCycleIco" width="13.5" height="13.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.35-3.6"/><path d="M13.5 2.5v2.8h-2.8"/></svg></button></p>
       </div>
 
       <div class="panel">
@@ -722,23 +731,35 @@
       <span class="modal-title" data-t="shareTitle"></span>
       <button class="modal-close" id="shareClose" aria-label="Close">×</button>
     </div>
-    <div class="modal-bar">
-      <div class="modal-seg" id="sharePlatformSeg"></div>
-      <div class="modal-toggles">
-        <label class="modal-toggle">
-          <input type="checkbox" id="shareShowIds" checked>
-          <span data-t="showIdsOpt"></span>
-        </label>
-        <label class="modal-toggle" id="shareShowNoteWrap" style="display:none">
-          <input type="checkbox" id="shareShowNote" checked>
-          <span data-t="showNoteOpt"></span>
-        </label>
+    <div class="modal-body">
+      <div class="poster-stage">
+        <img class="poster-preview" id="posterImg" alt="Codyssey Poster">
       </div>
-    </div>
-    <img class="poster-preview" id="posterImg" alt="Codyssey Poster">
-    <div class="modal-actions">
-      <button class="btn btn-primary" id="savePosterBtn"></button>
-      <button class="btn btn-sec" id="nativeShareBtn" style="display:none"></button>
+      <div class="modal-side">
+        <div class="modal-groups">
+          <div class="modal-grp" id="sharePlatGrp">
+            <span class="modal-lbl" data-t="platform"></span>
+            <div class="modal-seg" id="sharePlatformSeg"></div>
+          </div>
+          <div class="modal-grp">
+            <span class="modal-lbl" data-t="shareDisplayLbl"></span>
+            <label class="modal-switch-row">
+              <span data-t="showIdsOpt"></span>
+              <input class="sw-input" type="checkbox" id="shareShowIds" checked>
+              <span class="sw-track"></span>
+            </label>
+            <label class="modal-switch-row" id="shareShowNoteWrap" style="display:none">
+              <span data-t="showNoteOpt"></span>
+              <input class="sw-input" type="checkbox" id="shareShowNote" checked>
+              <span class="sw-track"></span>
+            </label>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-primary" id="savePosterBtn"></button>
+          <button class="btn btn-sec" id="nativeShareBtn" style="display:none"></button>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -768,7 +789,7 @@ const I18N = {
     searchRepo: '搜索仓库…', selectedRepos: n => `已选 ${n} 个仓库`, selectAll: '全选', deselectAll: '全不选',
     midnightLabel: '00:00 午夜', nextDayPrefix: '次日 ', afterMidnightZone: '次日凌晨',
     shareBtn: '分享', shareTitle: '分享长图', shareTip: '生成分享图片', saveImage: '保存图片', nativeShare: '分享',
-    showIdsOpt: '展示个人 ID', showNoteOpt: '展示寄语', cycleNoteTip: '换一种语气',
+    shareDisplayLbl: '展示内容', showIdsOpt: '个人 ID', showNoteOpt: '年度小结', cycleNoteTip: '换一条',
     posterPeakSub: d => `${d} 单日最高`, posterLatestSub: d => `${d} 最晚提交`, posterCommitsVal: n => `${n} 提交`,
     platform: '平台', branch: '分支', scope: '口径', repo: '仓库',
     linesUnit: '行', commits: '提交', lines: '行数', activeDays: '活跃日',
@@ -809,7 +830,7 @@ const I18N = {
     searchRepo: 'Filter repos…', selectedRepos: n => `${n} repos`, selectAll: 'All', deselectAll: 'None',
     midnightLabel: '00:00 Midnight', nextDayPrefix: 'Next ', afterMidnightZone: 'After midnight',
     shareBtn: 'Share', shareTitle: 'Share Card', shareTip: 'Generate share card', saveImage: 'Save Image', nativeShare: 'Share',
-    showIdsOpt: 'Show handles', showNoteOpt: 'Show note', cycleNoteTip: 'Switch tone',
+    shareDisplayLbl: 'Display', showIdsOpt: 'Account handles', showNoteOpt: 'Year summary', cycleNoteTip: 'Switch',
     posterPeakSub: d => `Peak on ${d}`, posterLatestSub: d => `Latest on ${d}`, posterCommitsVal: n => `${n} commits`,
     platform: 'Platform', branch: 'Branch', scope: 'Scope', repo: 'Repository',
     linesUnit: 'lines', commits: 'Commits', lines: 'Lines', activeDays: 'Active Days',
@@ -1108,7 +1129,7 @@ function renderYearNote() {
   box.style.display = 'block';
   el('noteText').textContent = txt;
   const btn = el('noteCycleBtn');
-  btn.style.display = cards.length > 1 ? 'grid' : 'none';
+  btn.style.display = cards.length > 1 ? 'inline-flex' : 'none';
   btn.title = t.cycleNoteTip;
   btn.setAttribute('aria-label', t.cycleNoteTip);
 }
@@ -2159,14 +2180,16 @@ function buildPosterCanvas() {
 function renderSharePlatformControl() {
   const t = I18N[state.lang];
   const plats = DOC.platforms || [];
+  const grp = el('sharePlatGrp');
   const seg = el('sharePlatformSeg');
   if (plats.length <= 1) {
-    seg.style.display = 'none';
+    grp.style.display = 'none';
     return;
   }
-  seg.style.display = 'inline-flex';
+  grp.style.display = 'flex';
   const allLbl = t.allPlatforms.replace('平台', '').replace(' Platforms', '');
   const opts = [['all', allLbl], ...plats.map((p, i) => [String(i), p])];
+  seg.style.gridTemplateColumns = `repeat(${opts.length}, 1fr)`;
   seg.innerHTML = opts.map(([v, l]) => `<button class="${state.platform === v ? 'active' : ''}" data-v="${v}" type="button">${esc(l)}</button>`).join('');
   seg.querySelectorAll('button').forEach(b => {
     b.onclick = () => {
@@ -2198,7 +2221,7 @@ function refreshPosterPreview(openAfter) {
 el('shareBtn').onclick = () => {
   el('shareShowIds').checked = state.shareShowIds;
   const hasPosterNote = !!(DOC.notes && DOC.notes.poster && (DOC.notes.poster.zh || DOC.notes.poster.en));
-  el('shareShowNoteWrap').style.display = hasPosterNote ? 'inline-flex' : 'none';
+  el('shareShowNoteWrap').style.display = hasPosterNote ? 'flex' : 'none';
   el('shareShowNote').checked = state.shareShowNote;
   renderSharePlatformControl();
   refreshPosterPreview(true);
