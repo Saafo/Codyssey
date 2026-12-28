@@ -1,0 +1,2063 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Codyssey</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface-2: #1c2128;
+    --border: #30363d;
+    --border-soft: #21262d;
+    --fg: #e6edf3;
+    --fg-strong: #f0f6fc;
+    --muted: #8b949e;
+    --green: #3fb950;
+    --red: #f85149;
+    --blue: #58a6ff;
+    --amber: #d29922;
+    --purple: #a371f7;
+    --hm0: #161b22; --hm0s: #21262d;
+    --hm1: #0e4429; --hm2: #006d32; --hm3: #26a641; --hm4: #39d353;
+    --hero-bg: radial-gradient(72% 88% at 14% 0%, rgba(56,139,253,.13) 0%, rgba(46,160,67,.09) 46%, transparent 100%);
+    --shadow: 0 14px 36px rgba(1,4,9,.58);
+  }
+  [data-theme="light"] {
+    --bg: #ffffff;
+    --surface: #f6f8fa;
+    --surface-2: #ffffff;
+    --border: #d0d7de;
+    --border-soft: #e5e9ef;
+    --fg: #1f2328;
+    --fg-strong: #111827;
+    --muted: #656d76;
+    --green: #1a7f37;
+    --red: #cf222e;
+    --blue: #0969da;
+    --amber: #9a6700;
+    --purple: #8250df;
+    --hm0: #ebedf0; --hm0s: #e1e4e8;
+    --hm1: #9be9a8; --hm2: #40c463; --hm3: #30a14e; --hm4: #216e39;
+    --hero-bg: radial-gradient(72% 88% at 14% 0%, rgba(9,105,218,.07) 0%, rgba(45,164,78,.06) 48%, transparent 100%);
+    --shadow: 0 14px 30px rgba(31,35,40,.14);
+  }
+
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font: 14px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif;
+    font-variant-numeric: tabular-nums;
+    transition: background .22s, color .22s;
+  }
+
+  /* Sticky Top Bar */
+  .hud {
+    position: sticky; top: 0; z-index: 40;
+    background: color-mix(in srgb, var(--bg) 86%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .hud-inner {
+    max-width: 1020px; margin: 0 auto;
+    padding: 12px 32px 12px 24px;
+    display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .brand-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .brand {
+    font-size: 12.5px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase;
+    color: var(--fg-strong); text-decoration: none; display: inline-flex; align-items: baseline;
+  }
+  .brand:hover { opacity: .85; }
+  .brand span { color: var(--blue); margin-left: 6px; }
+  .identities { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .id-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 9px; border-radius: 99px;
+    background: var(--surface); border: 1px solid var(--border-soft);
+    font-size: 12px; font-weight: 500; color: var(--fg);
+  }
+
+  .actions { display: flex; align-items: center; gap: 7px; position: relative; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 11px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--surface);
+    color: var(--fg); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer;
+    transition: border-color .15s;
+  }
+  .btn:hover { border-color: var(--muted); }
+  .btn .badge {
+    background: var(--blue); color: #fff; font-size: 10px; font-weight: 700;
+    padding: 0 5px; border-radius: 99px; line-height: 16px;
+  }
+  .icon-btn { width: 30px; height: 30px; padding: 0; justify-content: center; }
+  .btn-share {
+    border-color: color-mix(in srgb, var(--blue) 42%, var(--border));
+    color: var(--blue);
+    background: color-mix(in srgb, var(--blue) 8%, var(--surface));
+  }
+  .btn-share:hover {
+    border-color: var(--blue);
+    background: color-mix(in srgb, var(--blue) 15%, var(--surface));
+  }
+
+  /* Popover Filter Picker */
+  .picker {
+    position: absolute; top: calc(100% + 8px); right: 0; z-index: 60;
+    width: 300px; padding: 14px;
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 12px; box-shadow: var(--shadow);
+    opacity: 0; transform: translateY(-6px) scale(.98); pointer-events: none;
+    transition: opacity .15s ease, transform .15s ease;
+  }
+  .picker.open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+  .pk-top { display: flex; justify-content: flex-end; margin-bottom: 6px; min-height: 18px; }
+  .pk-reset { border: 0; background: none; color: var(--blue); font-size: 11.5px; cursor: pointer; font-weight: 500; }
+  .pk-reset:hover { text-decoration: underline; }
+  .pk-group { margin-bottom: 11px; }
+  .pk-group:last-child { margin-bottom: 0; }
+  .pk-label-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+  .pk-label { font-size: 11px; color: var(--muted); display: block; margin-bottom: 5px; }
+  .pk-label-row .pk-label { margin-bottom: 0; }
+  .pk-mini-act { border: 0; background: none; color: var(--blue); font-size: 11px; cursor: pointer; }
+  .pk-seg {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px;
+    background: var(--bg); border: 1px solid var(--border-soft); border-radius: 8px; padding: 2px;
+  }
+  .pk-seg.two { grid-template-columns: repeat(2, 1fr); }
+  .pk-seg button {
+    border: 0; background: transparent; color: var(--muted);
+    padding: 4px 6px; border-radius: 6px; font: inherit; font-size: 11.5px; cursor: pointer; font-weight: 500;
+    transition: background .14s, color .14s;
+  }
+  .pk-seg button.active { background: var(--surface); color: var(--fg-strong); box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+  .pk-search {
+    width: 100%; padding: 6px 9px; border-radius: 7px; margin-bottom: 6px;
+    border: 1px solid var(--border); background: var(--bg); color: var(--fg); font: inherit; font-size: 12px;
+    outline: none;
+  }
+  .pk-search:focus { border-color: var(--blue); }
+  .pk-repo-list {
+    max-height: 172px; overflow-y: auto;
+    border: 1px solid var(--border-soft); border-radius: 8px; background: var(--bg);
+    padding: 4px;
+  }
+  .pk-repo-item {
+    display: flex; align-items: center; gap: 7px; padding: 5px 7px; border-radius: 6px;
+    cursor: pointer; font-size: 12px; color: var(--fg); user-select: none;
+  }
+  .pk-repo-item:hover { background: var(--surface); }
+  .pk-repo-item input { accent-color: var(--blue); cursor: pointer; flex-shrink: 0; }
+  .pk-repo-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pk-repo-cnt { font-size: 11px; color: var(--muted); flex-shrink: 0; }
+
+  /* Right vertical chapter dots rail */
+  .rail {
+    position: fixed; right: 14px; top: 50%; transform: translateY(-50%); z-index: 35;
+    display: flex; flex-direction: column; gap: 10px; align-items: center;
+  }
+  .rail-item { position: relative; display: flex; align-items: center; }
+  .rail-dot {
+    width: 7px; height: 7px; border-radius: 99px; border: 0; cursor: pointer;
+    background: var(--border); transition: all .22s ease; padding: 0;
+  }
+  .rail-dot:hover { background: var(--muted); }
+  .rail-dot.active { height: 22px; background: var(--green); }
+  .rail-lbl {
+    position: absolute; right: 16px; white-space: nowrap;
+    background: var(--surface-2); color: var(--fg-strong);
+    border: 1px solid var(--border); border-radius: 6px;
+    padding: 2px 8px; font-size: 11px; pointer-events: none;
+    opacity: 0; transform: translateX(4px); transition: opacity .15s, transform .15s;
+  }
+  .rail-item:hover .rail-lbl { opacity: 1; transform: translateX(0); }
+  @media (max-width: 720px) { .rail { display: none; } }
+
+  /* Main Container */
+  .hero-band { background: var(--hero-bg); border-bottom: 1px solid var(--border-soft); }
+  .container { max-width: 1020px; margin: 0 auto; padding: 0 36px 0 24px; }
+  @media (max-width: 720px) { .container, .hud-inner { padding-left: 16px; padding-right: 16px; } }
+
+  .chapter {
+    padding: 34px 0;
+    border-bottom: 1px solid var(--border-soft);
+    opacity: 0; transform: translateY(16px);
+    transition: opacity .52s cubic-bezier(.22,1,.36,1), transform .52s cubic-bezier(.22,1,.36,1);
+  }
+  .chapter.visible { opacity: 1; transform: translateY(0); }
+  .chapter.no-border { border-bottom: 0; }
+  .chapter.hero { padding: 30px 0 34px; border-bottom: 0; }
+
+  .ch-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 16px; gap: 12px; flex-wrap: wrap; }
+  .ch-title { font-size: 17px; font-weight: 700; color: var(--fg-strong); letter-spacing: -0.35px; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .add { color: var(--green); } .del { color: var(--red); } .blu { color: var(--blue); } .amb { color: var(--amber); } .pur { color: var(--purple); }
+
+  /* Hero */
+  .hero-top {
+    display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap;
+    margin-bottom: 22px;
+  }
+  .hero-num { font-size: clamp(34px, 5vw, 48px); font-weight: 800; letter-spacing: -1.8px; line-height: 1.05; color: var(--fg-strong); }
+  .diff-row { display: flex; gap: 16px; margin-top: 8px; font-size: 13.5px; font-weight: 600; flex-wrap: wrap; }
+  .kpi-inline { display: flex; gap: 26px; flex-wrap: wrap; }
+  .ki { text-align: right; }
+  .ki b { display: block; font-size: 22px; font-weight: 700; color: var(--fg-strong); letter-spacing: -0.5px; line-height: 1.2; }
+  .ki span { font-size: 11.5px; color: var(--muted); }
+
+  /* Grid & Panel */
+  .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+  @media (max-width: 720px) { .two { grid-template-columns: minmax(0, 1fr); } }
+  .two > * { min-width: 0; }
+  .panel {
+    background: var(--surface); border: 1px solid var(--border-soft); border-radius: 10px;
+    padding: 16px 18px; min-width: 0;
+  }
+  .ph { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: wrap; }
+  .pt { font-size: 13.5px; font-weight: 600; color: var(--fg-strong); }
+
+  .mini-tabs { display: inline-flex; background: var(--bg); border: 1px solid var(--border-soft); border-radius: 6px; padding: 2px; }
+  .mini-tabs button {
+    border: 0; background: none; color: var(--muted); font: inherit; font-size: 11.5px; padding: 2px 9px;
+    border-radius: 4px; cursor: pointer;
+  }
+  .mini-tabs button.active { background: var(--surface); color: var(--fg-strong); }
+
+  /* SVG animations & shared chart tokens */
+  .draw-line { stroke-dasharray: 1200; stroke-dashoffset: 1200; transition: stroke-dashoffset .95s cubic-bezier(.22,1,.36,1); }
+  .visible .draw-line { stroke-dashoffset: 0; }
+  .grow-bar { transform-box: fill-box; transform-origin: bottom; transform: scaleY(0); transition: transform .55s cubic-bezier(.22,1,.36,1); }
+  .visible .grow-bar { transform: scaleY(1); }
+  .hm-cell { opacity: 0; transition: opacity .32s ease; cursor: pointer; }
+  .visible .hm-cell { opacity: 1; }
+  .hm-cell:hover { stroke: var(--fg-strong); stroke-width: 1.2; }
+  .hm-0 { fill: var(--hm0); stroke: var(--hm0s); stroke-width: .7; }
+  .hm-1 { fill: var(--hm1); } .hm-2 { fill: var(--hm2); } .hm-3 { fill: var(--hm3); } .hm-4 { fill: var(--hm4); }
+  .axis { fill: var(--muted); font-size: 10px; }
+  .gline { stroke: var(--border-soft); stroke-width: 1; }
+
+  /* Language bar & table */
+  .lang-seg { display: flex; height: 10px; border-radius: 99px; overflow: hidden; gap: 2px; margin-bottom: 14px; }
+  .legend-inline { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; font-size: 11.5px; color: var(--muted); }
+  .leg-item { display: inline-flex; align-items: center; gap: 5px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th { text-align: right; color: var(--muted); font-size: 11px; font-weight: 500; padding: 4px 6px 8px; border-bottom: 1px solid var(--border-soft); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; padding-left: 0; }
+  td { text-align: right; padding: 7px 6px; border-bottom: 1px solid var(--border-soft); white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  .ctrack { display: inline-flex; width: 64px; height: 6px; border-radius: 3px; overflow: hidden; background: var(--bg); vertical-align: middle; }
+  .th-tip { border-bottom: 1px dashed var(--muted); cursor: help; }
+
+  /* Repos: Treemap + R3 Monthly Stacked Bars */
+  .treemap {
+    display: grid; grid-template-columns: 1.7fr 1.2fr 1fr 0.9fr;
+    grid-template-rows: 70px 58px; gap: 7px; margin-bottom: 16px;
+  }
+  @media (max-width: 640px) { .treemap { grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 62px); } }
+  .tm {
+    border-radius: 9px; padding: 10px 12px; color: #fff; cursor: pointer;
+    display: flex; flex-direction: column; justify-content: space-between;
+    overflow: hidden; transition: transform .15s, filter .15s, box-shadow .15s;
+  }
+  .tm:hover { transform: translateY(-2px); filter: brightness(1.07); }
+  .tm.selected { box-shadow: 0 0 0 2px var(--fg-strong); }
+  .tm b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tm span { font-size: 11.5px; opacity: .9; }
+
+  .r3-leg { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .r3-item {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--fg);
+    cursor: pointer; padding: 3px 8px; border-radius: 7px; border: 1px solid transparent;
+    transition: background .15s, border-color .15s;
+  }
+  .r3-item:hover { background: var(--bg); border-color: var(--border-soft); }
+  .r3-item.selected { background: var(--bg); border-color: var(--blue); }
+  .plat-ico { display: inline-flex; align-items: center; flex-shrink: 0; opacity: .88; }
+  .r3bar { transition: opacity .15s; cursor: pointer; }
+
+  /* Donut */
+  .donut-wrap { display: flex; align-items: center; gap: 20px; }
+  @media (max-width: 480px) { .donut-wrap { flex-direction: column; align-items: flex-start; } }
+  .donut-leg { display: flex; flex-direction: column; gap: 8px; flex: 1; width: 100%; }
+  .dl-row { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; }
+
+  /* Highlights & Late Nights */
+  .peak-card {
+    background: var(--surface); border: 1px solid var(--border-soft); border-radius: 10px;
+    padding: 16px 18px; display: flex; flex-direction: column; gap: 11px;
+    min-width: 0; overflow: hidden;
+  }
+  .peak-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .peak-tag {
+    font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 99px;
+    background: color-mix(in srgb, var(--green) 14%, transparent); color: var(--green); flex-shrink: 0;
+  }
+  .peak-tag.loc { background: color-mix(in srgb, var(--blue) 14%, transparent); color: var(--blue); }
+  .peak-big { font-size: 28px; font-weight: 800; letter-spacing: -1px; line-height: 1.1; color: var(--green); }
+  .peak-big.loc { color: var(--blue); }
+  .peak-meta { font-size: 12.5px; color: var(--muted); margin-top: 4px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .peak-date { font-weight: 600; color: var(--fg-strong); }
+  .commit-list { display: flex; flex-direction: column; gap: 7px; padding-top: 9px; border-top: 1px solid var(--border-soft); min-width: 0; }
+  .c-item { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 12.5px; min-width: 0; }
+  .c-msg { flex: 1; min-width: 0; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .c-repo { font-size: 11.5px; color: var(--muted); flex-shrink: 0; white-space: nowrap; }
+  .peak-card .c-repo { max-width: 42%; overflow: hidden; text-overflow: ellipsis; }
+  .late-row .c-repo { text-align: right; }
+
+  .late-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+  @media (max-width: 520px) { .late-kpis { grid-template-columns: 1fr; } }
+  .late-kpi { background: var(--bg); border: 1px solid var(--border-soft); border-radius: 8px; padding: 10px 12px; }
+  .late-kpi b { display: block; font-size: 18px; color: var(--fg-strong); line-height: 1.25; }
+  .late-kpi span { font-size: 11.5px; color: var(--muted); }
+
+  .late-list { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--border-soft); }
+  .late-row {
+    display: grid; grid-template-columns: 88px 54px minmax(0, 1fr) auto; gap: 10px; align-items: center;
+    padding: 7px 0; border-bottom: 1px solid var(--border-soft); font-size: 12.5px;
+  }
+  .late-row:last-child { border-bottom: 0; }
+  .late-time { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; }
+  @media (max-width: 560px) { .late-row { grid-template-columns: 78px 48px minmax(0, 1fr); } .late-row .c-repo { display: none; } }
+
+  .more-btn {
+    width: 100%; margin-top: 10px; padding: 7px; border-radius: 8px;
+    border: 1px dashed var(--border); background: transparent; color: var(--muted);
+    font: inherit; font-size: 12px; cursor: pointer; transition: color .15s, border-color .15s;
+  }
+  .more-btn:hover { color: var(--fg-strong); border-color: var(--muted); }
+
+  /* Footer Audit */
+  footer { padding: 22px 0 48px; }
+  .foot-links {
+    display: flex; justify-content: flex-end; margin-top: 12px; font-size: 12px;
+  }
+  .repo-link {
+    display: inline-flex; align-items: center; gap: 6px;
+    color: var(--muted); text-decoration: none; transition: color .15s;
+  }
+  .repo-link:hover { color: var(--fg-strong); }
+  details { background: var(--surface); border: 1px solid var(--border-soft); border-radius: 10px; padding: 12px 16px; }
+  summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--muted); list-style: none; display: flex; justify-content: space-between; align-items: center; }
+  summary::-webkit-details-marker { display: none; }
+  .audit-body { margin-top: 14px; display: flex; flex-direction: column; gap: 12px; font-size: 12.5px; color: var(--muted); }
+  .cat-bar { display: flex; height: 10px; border-radius: 99px; overflow: hidden; gap: 2px; }
+  .cat-leg { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; }
+  .warn-banner {
+    background: color-mix(in srgb, var(--amber) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent);
+    color: var(--amber); border-radius: 8px; padding: 8px 12px; font-size: 12px; margin-bottom: 16px;
+  }
+  .empty { text-align: center; padding: 36px 16px; color: var(--muted); font-size: 13px; }
+
+  .tip {
+    position: fixed; pointer-events: none; z-index: 80;
+    background: #1f2328; color: #fff; border: 1px solid #30363d;
+    padding: 5px 9px; border-radius: 6px; font-size: 11.5px;
+    opacity: 0; transition: opacity .08s; white-space: nowrap; max-width: 320px; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* Share Poster Modal */
+  .modal-bg {
+    position: fixed; inset: 0; z-index: 90;
+    background: rgba(1, 4, 9, .72);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+    opacity: 0; pointer-events: none; transition: opacity .18s ease;
+  }
+  .modal-bg.open { opacity: 1; pointer-events: auto; }
+  .modal-card {
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px; box-shadow: var(--shadow);
+    display: flex; flex-direction: column; align-items: center; gap: 14px;
+    max-width: 360px; width: 100%;
+    transform: translateY(8px) scale(.98); transition: transform .18s ease;
+  }
+  .modal-bg.open .modal-card { transform: translateY(0) scale(1); }
+  .modal-top { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .modal-top-r { display: flex; align-items: center; gap: 6px; }
+  .modal-title { font-size: 13px; font-weight: 600; color: var(--fg-strong); }
+  .modal-bar {
+    width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .modal-seg {
+    display: inline-flex; background: var(--bg); border: 1px solid var(--border-soft);
+    border-radius: 7px; padding: 2px; gap: 2px;
+  }
+  .modal-seg button {
+    border: 0; background: transparent; color: var(--muted);
+    padding: 3px 8px; border-radius: 5px; font: inherit; font-size: 11px; font-weight: 500; cursor: pointer;
+    transition: background .14s, color .14s;
+  }
+  .modal-seg button.active { background: var(--surface); color: var(--fg-strong); }
+  .modal-toggle {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 9px; border-radius: 7px;
+    border: 1px solid var(--border); background: var(--surface);
+    color: var(--fg); font: inherit; font-size: 11.5px; font-weight: 500; cursor: pointer;
+    user-select: none; transition: border-color .15s; flex-shrink: 0;
+  }
+  .modal-toggle:hover { border-color: var(--muted); }
+  .modal-toggle input { accent-color: var(--blue); cursor: pointer; margin: 0; }
+  .modal-close {
+    width: 26px; height: 26px; border-radius: 6px; border: 0;
+    background: transparent; color: var(--muted); font-size: 16px; cursor: pointer;
+    display: grid; place-items: center;
+  }
+  .modal-close:hover { background: var(--surface); color: var(--fg-strong); }
+  .poster-preview {
+    width: 100%; max-height: 66vh; object-fit: contain;
+    border-radius: 12px; border: 1px solid var(--border-soft);
+    display: block;
+  }
+  .modal-actions { width: 100%; display: flex; gap: 8px; }
+  .btn-primary {
+    flex: 1; justify-content: center; padding: 8px 14px;
+    background: var(--green); border-color: transparent; color: #fff; font-weight: 600;
+  }
+  .btn-primary:hover { filter: brightness(1.08); border-color: transparent; }
+  .btn-sec { flex: 1; justify-content: center; padding: 8px 14px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .chapter, .draw-line, .grow-bar, .hm-cell { transition: none !important; opacity: 1 !important; transform: none !important; stroke-dashoffset: 0 !important; }
+  }
+</style>
+</head>
+<body>
+<header class="hud">
+  <div class="hud-inner">
+    <div class="brand-row">
+      <a class="brand" href="https://github.com/Saafo/Codyssey" target="_blank" rel="noopener">CODYSSEY<span id="yearSpan"></span></a>
+      <div class="identities" id="identities"></div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-share" id="shareBtn">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8M4.5 5.5 8 2l3.5 3.5M3 10.5V13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-2.5"/></svg>
+        <span data-t="shareBtn"></span>
+      </button>
+      <button class="btn" id="pickerBtn">
+        <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M1.5 3h13l-5 5.8v4.2l-3-1.5V8.8L1.5 3z"/></svg>
+        <span id="filterSummary"></span>
+        <span class="badge" id="filterCnt" style="display:none"></span>
+      </button>
+      <button class="btn" id="langBtn">EN</button>
+      <button class="btn icon-btn" id="themeBtn">◐</button>
+
+      <div class="picker" id="picker">
+        <div class="pk-top"><button class="pk-reset" id="resetBtn"></button></div>
+        <div class="pk-group" id="pkPlatformWrap">
+          <span class="pk-label" data-t="platform"></span>
+          <div class="pk-seg" id="pkPlatform"></div>
+        </div>
+        <div class="pk-group">
+          <span class="pk-label" data-t="branch"></span>
+          <div class="pk-seg" id="pkBranch"></div>
+        </div>
+        <div class="pk-group">
+          <span class="pk-label" data-t="scope"></span>
+          <div class="pk-seg two" id="pkKind"></div>
+        </div>
+        <div class="pk-group">
+          <div class="pk-label-row">
+            <span class="pk-label" data-t="repo"></span>
+            <span style="display:flex;gap:8px">
+              <button class="pk-mini-act" id="selectAllReposBtn"></button>
+              <button class="pk-mini-act" id="deselectAllReposBtn"></button>
+            </span>
+          </div>
+          <input class="pk-search" id="repoSearch" type="search" autocomplete="off">
+          <div class="pk-repo-list" id="pkRepoList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<nav class="rail" id="rail"></nav>
+
+<div class="hero-band">
+  <div class="container">
+    <section class="chapter hero visible" id="sec-overview" data-rail-key="navOverview">
+      <div id="warnBox"></div>
+      <div class="hero-top">
+        <div>
+          <div class="hero-num" id="heroTotal"></div>
+          <div class="diff-row">
+            <span class="add" id="heroAdd"></span>
+            <span class="del" id="heroDel"></span>
+          </div>
+        </div>
+        <div class="kpi-inline">
+          <div class="ki"><b id="kCom"></b><span data-t="commits"></span></div>
+          <div class="ki"><b id="kDay"></b><span data-t="activeDays"></span></div>
+          <div class="ki"><b id="kStr"></b><span data-t="longestStreak"></span></div>
+          <div class="ki"><b id="kRep"></b><span data-t="repos"></span></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="ph">
+          <span class="pt" data-t="calendar"></span>
+          <div style="display:flex;gap:8px;align-items:center">
+            <div class="mini-tabs" id="hmView">
+              <button class="active" data-v="2d">2D</button>
+              <button data-v="3d">3D</button>
+            </div>
+            <div class="mini-tabs" id="hmMode">
+              <button class="active" data-m="commits" data-t="commits"></button>
+              <button data-m="lines" data-t="lines"></button>
+            </div>
+          </div>
+        </div>
+        <svg id="hm" width="100%" viewBox="0 0 676 102"></svg>
+      </div>
+    </section>
+  </div>
+</div>
+
+<main class="container">
+  <section class="chapter" id="sec-trends" data-rail-key="navTrends">
+    <div class="ch-head"><h2 class="ch-title" data-t="monthlyTrends"></h2></div>
+    <div class="two">
+      <div class="panel">
+        <div class="ph"><span class="pt" data-t="monthlyDiff"></span><span class="muted" data-t="unitLines"></span></div>
+        <svg id="freq" width="100%" viewBox="0 0 360 154"></svg>
+      </div>
+      <div class="panel">
+        <div class="ph"><span class="pt" data-t="cumNet"></span><span class="muted" data-t="unitLines"></span></div>
+        <svg id="cumul" width="100%" viewBox="0 0 360 154"></svg>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter" id="sec-languages" data-rail-key="navLanguages">
+    <div class="ch-head"><h2 class="ch-title" data-t="languages"></h2></div>
+    <div class="lang-seg" id="langSeg"></div>
+    <div class="two">
+      <div class="panel">
+        <div class="ph"><span class="pt" data-t="langEvolution"></span><span class="muted" data-t="unitLines"></span></div>
+        <div class="legend-inline" id="streamLeg"></div>
+        <svg id="stream" width="100%" viewBox="0 0 360 156"></svg>
+      </div>
+      <div class="panel">
+        <div class="ph"><span class="pt" data-t="langChurn"></span></div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr>
+                <th data-t="language"></th>
+                <th data-t="addDelRatio"></th>
+                <th data-t="net"></th>
+                <th><span class="th-tip" id="churnTip" data-t="churnRate"></span></th>
+              </tr>
+            </thead>
+            <tbody id="churnTbl"></tbody>
+          </table>
+        </div>
+        <button class="more-btn" id="moreLangBtn" style="display:none"></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter" id="sec-repos" data-rail-key="navRepos">
+    <div class="ch-head"><h2 class="ch-title" data-t="repositories"></h2></div>
+    <div class="treemap" id="treemap"></div>
+    <div class="panel">
+      <div class="ph">
+        <span class="pt" data-t="repoMonthly"></span>
+        <div class="mini-tabs" id="r3Mode">
+          <button class="active" data-m="commits" data-t="commits"></button>
+          <button data-m="lines" data-t="lines"></button>
+        </div>
+      </div>
+      <div class="r3-leg" id="r3Leg"></div>
+      <svg id="r3Svg" width="100%" viewBox="0 0 660 152"></svg>
+      <button class="more-btn" id="moreRepoBtn" style="display:none"></button>
+      <div id="allRepoWrap" style="display:none;margin-top:12px;overflow-x:auto"></div>
+    </div>
+  </section>
+
+  <section class="chapter" id="sec-patterns" data-rail-key="navPatterns">
+    <div class="ch-head"><h2 class="ch-title" data-t="commitPatterns"></h2></div>
+    <div class="two">
+      <div class="panel">
+        <div class="ph"><span class="pt" data-t="commitSize"></span><span class="muted" id="medianTag"></span></div>
+        <svg id="hist" width="100%" viewBox="0 0 340 148"></svg>
+      </div>
+      <div class="panel">
+        <div class="ph"><span class="pt" data-t="commitIntent"></span></div>
+        <div class="donut-wrap">
+          <svg id="intentDonut" width="132" height="132" viewBox="0 0 132 132"></svg>
+          <div class="donut-leg" id="intentLeg"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter no-border" id="sec-memories" data-rail-key="navMemories">
+    <div class="ch-head"><h2 class="ch-title" data-t="highlights"></h2></div>
+    <div class="two" id="peakGrid" style="margin-bottom:16px"></div>
+
+    <div class="panel">
+      <div class="ph">
+        <span class="pt" data-t="latestDaily"></span>
+        <span class="muted" data-t="cutoffNote"></span>
+      </div>
+      <div class="late-kpis" id="lateKpis"></div>
+      <svg id="nightScatter" width="100%" viewBox="0 0 660 170"></svg>
+      <div class="late-list" id="lateList"></div>
+      <button class="more-btn" id="moreLateBtn" style="display:none"></button>
+    </div>
+  </section>
+
+  <footer>
+    <details>
+      <summary>
+        <span data-t="auditTitle"></span>
+        <span class="muted" id="auditStamp"></span>
+      </summary>
+      <div class="audit-body">
+        <div>
+          <div class="cat-bar" id="catBar"></div>
+          <div class="cat-leg" id="catLeg" style="margin-top:8px"></div>
+        </div>
+        <p id="auditMeta"></p>
+        <p data-t="auditDesc"></p>
+      </div>
+    </details>
+    <div class="foot-links">
+      <a class="repo-link" href="https://github.com/Saafo/Codyssey" target="_blank" rel="noopener">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        <span>Saafo/Codyssey</span>
+      </a>
+    </div>
+  </footer>
+</main>
+<div class="tip" id="tip"></div>
+<div class="modal-bg" id="shareModal" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <div class="modal-top">
+      <span class="modal-title" data-t="shareTitle"></span>
+      <button class="modal-close" id="shareClose" aria-label="Close">×</button>
+    </div>
+    <div class="modal-bar">
+      <div class="modal-seg" id="sharePlatformSeg"></div>
+      <label class="modal-toggle">
+        <input type="checkbox" id="shareShowIds" checked>
+        <span data-t="showIdsOpt"></span>
+      </label>
+    </div>
+    <img class="poster-preview" id="posterImg" alt="Codyssey Poster">
+    <div class="modal-actions">
+      <button class="btn btn-primary" id="savePosterBtn"></button>
+      <button class="btn btn-sec" id="nativeShareBtn" style="display:none"></button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DOC = {"year":2026,"until":"2026-12-28T15:30:00+08:00","tz":"UTC+08:00","identities":{"github":{"login":"alex-dev","name":"Alex"},"gitlab":{"login":"alex","name":"Alex"}},"totalRepos":8,"issues":[],"counts":{"author":725},"platforms":["GitHub","GitLab"],"repos":["alex-dev/rust-cli","alex-dev/py-bench","alex-dev/agent-core","alex-dev/web-studio","acme/design-tokens","acme/mobile-ios","acme/gateway-svc","acme/sync-worker"],"langs":["Rust","Python","JSON","Shell","Markdown","TypeScript","CSS","HTML","Swift","Go","SQL","Metal","Objective-C"],"kinds":["code","config","l10n","docs","lock","gen","bin"],"commits":[[1,0,0,"2026-01-01T14:31","💄 Refine dark mode contrast on subtle borders",[[0,0,397,127]]],[0,0,1,"2026-01-01T16:04","✨ Support incremental cache warm-up on startup",[[0,1,182,48],[4,2,169,80]]],[0,0,1,"2026-01-01T18:38","✨ Implement offline snapshot export pipeline",[[0,1,434,143]]],[1,0,1,"2026-01-01T20:07","♻️ Simplify chart scale calculation and tick layout",[[0,1,142,52],[0,3,55,17],[3,4,20,0],[4,2,172,68]]],[1,0,2,"2026-01-01T20:39","🐛 Handle empty commit ranges without crashing",[[0,5,50,19],[0,0,68,21]]],[0,0,0,"2026-01-06T17:09","✨ Implement offline snapshot export pipeline",[[0,0,43,18]]],[0,0,1,"2026-01-06T21:05","✨ Add streaming diff renderer for large workspaces",[[0,1,39,18]]],[0,0,0,"2026-01-08T18:59","💄 Refine dark mode contrast on subtle borders",[[0,0,201,49],[3,4,3,1]]],[1,0,0,"2026-01-08T22:01","👷 Split CI build and release workflows",[[0,0,21,4]]],[0,0,2,"2026-01-12T13:43","💄 Refine dark mode contrast on subtle borders",[[0,0,63,8]]],[0,0,0,"2026-01-12T14:45","♻️ Simplify chart scale calculation and tick layout",[[0,0,3,1],[3,4,6,7]]],[0,0,3,"2026-01-12T15:10","🐛 Resolve race condition in concurrent fetch queue",[[0,6,55,15],[0,5,62,20]]],[0,0,2,"2026-01-12T17:50","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,0,52,8],[0,5,48,22]]],[1,0,0,"2026-01-12T20:14","🔧 Tune linter and formatter rules",[[0,3,103,38]]],[0,0,3,"2026-01-13T12:26","👷 Split CI build and release workflows",[[0,5,10,3],[0,6,134,30]]],[0,0,2,"2026-01-13T15:13","🧪 Add regression tests for midnight boundary",[[0,5,407,156],[0,3,25,13]]],[0,0,1,"2026-01-13T21:34","♻️ Refactor state machine into pure reducer hooks",[[0,1,57,26]]],[0,0,1,"2026-01-14T19:11","📝 Update architecture notes and CLI flags",[[0,1,331,84],[3,4,35,4]]],[1,0,0,"2026-01-15T00:40","🐛 Fix scroll anchor jump when batching updates",[[0,0,170,66],[0,3,127,63]]],[0,0,2,"2026-01-16T10:13","♻️ Refactor state machine into pure reducer hooks",[[0,5,430,127],[3,4,21,4]]],[0,0,0,"2026-01-16T17:35","📝 Update architecture notes and CLI flags",[[0,3,55,11],[0,0,77,20],[3,4,22,5]]],[0,0,3,"2026-01-19T14:21","🔧 Tune linter and formatter rules",[[0,6,8,1],[0,5,26,1]]],[0,0,1,"2026-01-19T15:49","🐛 Resolve race condition in concurrent fetch queue",[[0,1,184,55],[3,4,23,7],[4,2,38,58]]],[1,0,0,"2026-01-19T19:14","🐛 Resolve race condition in concurrent fetch queue",[[0,0,100,30],[4,2,88,117]]],[1,0,1,"2026-01-19T20:53","🐛 Resolve race condition in concurrent fetch queue",[[0,1,254,67],[3,4,17,10]]],[1,0,2,"2026-01-19T21:07","♻️ Refactor state machine into pure reducer hooks",[[0,5,234,55],[0,0,6,1]]],[0,0,3,"2026-01-20T13:19","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,6,61,23],[4,2,89,63]]],[1,0,1,"2026-01-20T17:23","♻️ Simplify chart scale calculation and tick layout",[[0,1,11,4]]],[0,0,0,"2026-01-26T14:56","✨ Add streaming diff renderer for large workspaces",[[0,0,96,16]]],[0,0,1,"2026-01-26T18:41","♻️ Refactor state machine into pure reducer hooks",[[0,1,119,25]]],[0,0,2,"2026-01-26T23:01","🐛 Fix scroll anchor jump when batching updates",[[0,5,136,41],[0,0,62,7]]],[0,0,0,"2026-01-27T12:43","💄 Refine dark mode contrast on subtle borders",[[0,0,151,44],[3,4,8,6]]],[0,0,3,"2026-01-27T13:52","🐛 Fix scroll anchor jump when batching updates",[[0,5,114,14],[0,6,137,19]]],[0,0,2,"2026-01-27T13:57","👷 Split CI build and release workflows",[[0,5,138,54]]],[1,0,3,"2026-01-27T18:31","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,5,38,18],[0,6,31,7],[3,4,22,10]]],[1,0,1,"2026-01-27T21:47","♻️ Refactor state machine into pure reducer hooks",[[0,1,15,3]]],[0,0,1,"2026-01-29T13:20","📝 Update architecture notes and CLI flags",[[0,1,27,3]]],[0,0,0,"2026-01-29T15:30","♻️ Simplify chart scale calculation and tick layout",[[0,0,146,60]]],[0,0,2,"2026-01-29T16:51","🧪 Add regression tests for midnight boundary",[[0,0,80,20]]],[0,0,3,"2026-01-29T17:37","🐛 Fix scroll anchor jump when batching updates",[[0,5,49,17],[3,4,13,8]]],[1,0,0,"2026-01-29T22:05","👷 Split CI build and release workflows",[[0,0,217,84]]],[0,0,2,"2026-02-02T17:30","✨ Add streaming diff renderer for large workspaces",[[0,5,99,30]]],[0,0,2,"2026-02-02T20:51","🐛 Fix scroll anchor jump when batching updates",[[0,5,461,195]]],[0,0,1,"2026-02-09T17:10","📝 Update architecture notes and CLI flags",[[0,1,301,110],[4,2,20,114]]],[1,0,3,"2026-02-09T18:10","💄 Refine dark mode contrast on subtle borders",[[0,7,131,37],[0,5,139,8],[0,6,174,37]]],[0,0,1,"2026-02-09T18:21","✨ Support incremental cache warm-up on startup",[[0,3,6,2],[0,1,402,83]]],[1,0,3,"2026-02-20T13:01","💄 Refine dark mode contrast on subtle borders",[[0,5,186,29],[0,7,49,12],[4,2,47,115]]],[0,0,1,"2026-02-20T13:05","♻️ Simplify chart scale calculation and tick layout",[[0,1,30,15],[0,3,191,46],[3,4,32,6]]],[1,0,3,"2026-02-20T15:47","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,7,19,9],[0,6,231,61]]],[0,0,0,"2026-02-20T19:39","💄 Refine dark mode contrast on subtle borders",[[0,0,400,151],[0,3,15,5],[3,4,16,2]]],[1,0,2,"2026-02-20T23:18","♻️ Simplify chart scale calculation and tick layout",[[0,5,214,54],[0,0,14,1]]],[1,0,1,"2026-02-21T18:23","💄 Refine dark mode contrast on subtle borders",[[0,1,50,16]]],[0,0,1,"2026-02-21T19:19","♻️ Simplify chart scale calculation and tick layout",[[0,1,223,62],[0,3,46,10]]],[0,0,0,"2026-02-21T19:33","🧪 Add regression tests for midnight boundary",[[0,0,47,12]]],[0,0,0,"2026-02-21T23:26","🧪 Add regression tests for midnight boundary",[[0,0,33,8],[3,4,12,9]]],[0,0,0,"2026-03-02T15:16","✨ Add streaming diff renderer for large workspaces",[[0,0,117,33]]],[0,0,0,"2026-03-03T15:43","🧪 Add regression tests for midnight boundary",[[0,0,196,46],[0,3,27,7]]],[0,0,2,"2026-03-03T22:39","💄 Refine dark mode contrast on subtle borders",[[0,5,67,20],[0,0,14,5],[0,3,101,41],[3,4,31,8]]],[0,0,0,"2026-03-06T13:16","💄 Refine dark mode contrast on subtle borders",[[0,0,41,18],[3,4,17,7]]],[1,0,3,"2026-03-06T13:16","👷 Split CI build and release workflows",[[0,5,44,12],[3,4,14,5]]],[0,0,1,"2026-03-06T13:20","✨ Support incremental cache warm-up on startup",[[0,1,90,5],[4,2,22,56]]],[0,0,2,"2026-03-07T15:59","🐛 Fix scroll anchor jump when batching updates",[[0,5,32,16],[0,3,9,2]]],[1,0,1,"2026-03-07T17:39","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,1,147,52],[3,4,24,5]]],[0,0,0,"2026-03-07T22:52","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,0,20,3],[0,3,130,57],[3,4,23,3],[4,2,101,22]]],[0,0,1,"2026-03-09T15:45","🐛 Fix scroll anchor jump when batching updates",[[0,1,87,38],[4,2,65,38]]],[0,0,3,"2026-03-09T18:19","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,5,58,9]]],[1,0,2,"2026-03-09T20:50","♻️ Simplify chart scale calculation and tick layout",[[0,5,131,9]]],[0,0,1,"2026-03-09T21:55","♻️ Refactor state machine into pure reducer hooks",[[0,3,16,2],[0,1,70,13]]],[1,0,0,"2026-03-12T11:55","👷 Split CI build and release workflows",[[0,0,34,10]]],[1,0,0,"2026-03-12T14:33","👷 Split CI build and release workflows",[[0,0,8,3]]],[0,0,0,"2026-03-12T17:00","✨ Add streaming diff renderer for large workspaces",[[0,0,174,45],[3,4,17,0]]],[0,0,2,"2026-03-12T20:46","📝 Update architecture notes and CLI flags",[[0,5,74,16],[0,0,31,12]]],[0,0,2,"2026-03-13T14:15","♻️ Simplify chart scale calculation and tick layout",[[0,5,19,6],[3,4,3,4]]],[0,0,2,"2026-03-13T16:21","✨ Add streaming diff renderer for large workspaces",[[0,5,411,127]]],[0,0,0,"2026-03-13T17:11","✨ Support incremental cache warm-up on startup",[[0,0,217,68]]],[0,0,1,"2026-03-13T17:49","✨ Support incremental cache warm-up on startup",[[0,1,164,40],[3,4,9,4]]],[0,0,0,"2026-03-13T21:42","🐛 Fix scroll anchor jump when batching updates",[[0,0,98,26],[0,3,87,8]]],[1,0,1,"2026-03-16T20:43","💄 Refine dark mode contrast on subtle borders",[[0,1,14,7],[0,3,26,3]]],[1,0,0,"2026-03-19T13:47","👷 Split CI build and release workflows",[[0,0,240,99],[3,4,6,10]]],[0,0,1,"2026-03-20T00:20","💄 Refine dark mode contrast on subtle borders",[[0,1,38,17]]],[1,0,2,"2026-03-20T13:23","🐛 Fix scroll anchor jump when batching updates",[[0,5,38,4]]],[0,0,2,"2026-03-20T15:13","✨ Implement offline snapshot export pipeline",[[0,5,4,2]]],[0,0,0,"2026-03-20T16:12","✨ Add streaming diff renderer for large workspaces",[[0,0,211,51]]],[0,0,3,"2026-03-20T17:48","✨ Support incremental cache warm-up on startup",[[0,5,346,90],[0,7,96,6]]],[0,0,1,"2026-03-21T02:07","♻️ Refactor state machine into pure reducer hooks",[[0,1,101,16]]],[0,0,1,"2026-03-24T11:45","✨ Implement offline snapshot export pipeline",[[0,1,117,22]]],[1,0,1,"2026-03-24T12:14","🧪 Add regression tests for midnight boundary",[[0,1,113,47]]],[1,0,3,"2026-03-25T16:50","💄 Refine dark mode contrast on subtle borders",[[0,5,114,40],[0,6,80,5]]],[0,0,1,"2026-03-25T18:00","♻️ Simplify chart scale calculation and tick layout",[[0,1,210,63],[3,4,14,0]]],[0,0,1,"2026-03-25T18:21","🐛 Fix scroll anchor jump when batching updates",[[0,1,26,13],[3,4,29,0]]],[0,0,1,"2026-03-25T21:40","🐛 Fix scroll anchor jump when batching updates",[[0,1,127,45],[4,2,139,21]]],[1,0,3,"2026-03-26T16:19","🧪 Add regression tests for midnight boundary",[[0,7,36,2],[0,5,180,22]]],[1,0,1,"2026-03-26T22:24","🐛 Resolve race condition in concurrent fetch queue",[[0,1,180,42]]],[0,0,3,"2026-03-26T23:39","👷 Split CI build and release workflows",[[0,5,183,67],[3,4,8,10]]],[0,0,3,"2026-03-27T13:53","🔧 Tune linter and formatter rules",[[0,5,12,5],[3,4,20,11]]],[0,0,1,"2026-03-27T17:55","👷 Split CI build and release workflows",[[0,1,136,42]]],[0,0,2,"2026-03-27T18:40","💄 Refine dark mode contrast on subtle borders",[[0,5,225,34]]],[1,0,0,"2026-03-27T23:07","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,0,21,8]]],[0,0,2,"2026-03-28T01:39","✨ Support incremental cache warm-up on startup",[[0,5,156,33],[0,3,89,28]]],[0,0,0,"2026-03-29T15:22","📝 Update architecture notes and CLI flags",[[0,0,191,54],[3,4,7,8]]],[0,0,2,"2026-03-29T17:15","🧪 Add regression tests for midnight boundary",[[0,0,11,3]]],[0,0,1,"2026-03-30T00:04","🐛 Resolve race condition in concurrent fetch queue",[[0,1,61,30]]],[1,0,0,"2026-03-30T14:31","✨ Support incremental cache warm-up on startup",[[0,0,120,36]]],[0,0,2,"2026-03-30T15:18","💄 Refine dark mode contrast on subtle borders",[[0,5,40,12],[4,2,116,57]]],[0,0,0,"2026-03-30T18:49","✨ Add streaming diff renderer for large workspaces",[[0,0,11,2],[0,3,29,15]]],[0,0,1,"2026-04-01T16:24","✨ Support incremental cache warm-up on startup",[[0,1,117,36]]],[0,0,3,"2026-04-02T17:02","✨ Support incremental cache warm-up on startup",[[0,6,317,76],[0,5,17,7],[3,4,31,12]]],[0,0,1,"2026-04-04T12:55","🧪 Add regression tests for midnight boundary",[[0,3,110,6],[0,1,16,3]]],[0,0,0,"2026-04-04T14:33","🐛 Handle empty commit ranges without crashing",[[0,3,64,24],[0,0,60,24],[4,2,159,102]]],[0,0,3,"2026-04-04T20:29","🐛 Handle empty commit ranges without crashing",[[0,7,30,2],[0,5,192,57],[0,6,8,2]]],[0,0,2,"2026-04-06T19:39","🧪 Add regression tests for midnight boundary",[[0,5,20,4],[4,2,145,69]]],[0,0,0,"2026-04-06T20:29","✨ Support incremental cache warm-up on startup",[[0,0,16,7],[3,4,20,0]]],[1,0,0,"2026-04-07T12:07","✨ Support incremental cache warm-up on startup",[[0,0,114,42],[0,3,20,2]]],[0,0,0,"2026-04-07T16:32","🐛 Resolve race condition in concurrent fetch queue",[[0,0,437,106],[3,4,34,7],[4,2,64,103]]],[0,0,2,"2026-04-07T19:36","🐛 Resolve race condition in concurrent fetch queue",[[0,5,141,38],[0,3,172,51]]],[0,0,0,"2026-04-13T15:05","👷 Split CI build and release workflows",[[0,0,128,34],[3,4,13,2]]],[0,0,2,"2026-04-13T18:56","🐛 Handle empty commit ranges without crashing",[[0,5,119,43],[0,3,86,11]]],[0,0,1,"2026-04-13T20:30","✨ Support incremental cache warm-up on startup",[[0,3,23,12],[3,4,22,10]]],[0,0,1,"2026-04-15T13:17","✨ Support incremental cache warm-up on startup",[[0,1,78,21],[3,4,13,6],[4,2,54,31]]],[0,0,3,"2026-04-15T16:17","🐛 Fix scroll anchor jump when batching updates",[[0,5,234,110],[0,6,75,29],[3,4,11,2]]],[1,0,2,"2026-04-15T18:12","🧪 Add regression tests for midnight boundary",[[0,5,220,62]]],[0,0,0,"2026-04-15T19:50","✨ Implement offline snapshot export pipeline",[[0,0,173,57],[0,3,80,38]]],[0,0,3,"2026-04-15T20:30","✨ Implement offline snapshot export pipeline",[[0,5,108,19],[0,6,135,19]]],[1,0,1,"2026-04-17T15:25","👷 Split CI build and release workflows",[[0,1,133,46]]],[0,0,1,"2026-04-19T14:28","♻️ Refactor state machine into pure reducer hooks",[[0,1,257,109]]],[0,0,3,"2026-04-19T15:47","✨ Support incremental cache warm-up on startup",[[0,5,158,59],[3,4,22,4]]],[0,0,2,"2026-04-19T19:15","✨ Implement offline snapshot export pipeline",[[0,5,40,19]]],[0,0,1,"2026-04-20T00:14","♻️ Simplify chart scale calculation and tick layout",[[0,1,35,18],[4,2,121,86]]],[1,0,1,"2026-04-20T16:12","✨ Add streaming diff renderer for large workspaces",[[0,1,39,17]]],[0,0,1,"2026-04-20T16:48","✨ Support incremental cache warm-up on startup",[[0,1,65,7],[0,3,9,3]]],[0,0,2,"2026-04-20T17:56","♻️ Simplify chart scale calculation and tick layout",[[0,3,120,21],[0,5,61,21],[3,4,5,4]]],[0,0,3,"2026-04-20T22:30","🐛 Handle empty commit ranges without crashing",[[0,6,225,46],[0,5,150,52],[3,4,13,6]]],[0,0,1,"2026-04-21T02:45","🐛 Handle empty commit ranges without crashing",[[0,1,245,42],[3,4,34,10]]],[0,0,0,"2026-04-24T17:36","📝 Update architecture notes and CLI flags",[[0,0,137,28],[0,3,8,1]]],[1,0,0,"2026-04-27T13:41","✨ Implement offline snapshot export pipeline",[[0,3,49,26],[0,0,88,17]]],[0,0,1,"2026-04-27T15:19","🧪 Add regression tests for midnight boundary",[[0,1,206,66],[0,3,8,2]]],[1,0,2,"2026-04-27T17:38","💄 Refine dark mode contrast on subtle borders",[[0,0,25,12],[0,5,225,48],[3,4,5,5],[4,2,176,72]]],[1,0,0,"2026-04-28T13:25","✨ Support incremental cache warm-up on startup",[[0,0,6,0],[3,4,6,11]]],[0,0,3,"2026-04-28T17:21","✨ Support incremental cache warm-up on startup",[[0,6,87,35],[0,5,220,43],[3,4,8,3]]],[0,0,3,"2026-04-28T17:34","♻️ Simplify chart scale calculation and tick layout",[[0,5,438,157]]],[0,0,0,"2026-04-28T18:42","🧪 Add regression tests for midnight boundary",[[0,0,181,77]]],[0,0,1,"2026-04-28T21:11","🧪 Add regression tests for midnight boundary",[[0,1,22,10],[3,4,7,6],[4,2,161,22]]],[0,0,3,"2026-04-30T19:28","🐛 Resolve race condition in concurrent fetch queue",[[0,6,118,39],[0,5,100,30]]],[0,1,4,"2026-05-01T12:27","🐛 Handle empty commit ranges without crashing",[[0,5,11,1],[4,2,120,80]]],[0,1,5,"2026-05-01T12:40","👷 Split CI build and release workflows",[[0,8,34,2]]],[0,1,6,"2026-05-01T22:56","👷 Split CI build and release workflows",[[0,9,73,25]]],[0,1,6,"2026-05-03T11:00","♻️ Simplify chart scale calculation and tick layout",[[0,9,51,11],[3,4,9,0],[4,2,54,71]]],[0,0,2,"2026-05-03T14:45","🐛 Handle empty commit ranges without crashing",[[0,5,79,14],[0,0,21,8],[3,4,15,4],[4,2,137,58]]],[0,0,0,"2026-05-03T16:29","♻️ Simplify chart scale calculation and tick layout",[[0,0,14,3],[3,4,6,0],[4,2,44,12]]],[0,1,6,"2026-05-04T16:17","🐛 Fix scroll anchor jump when batching updates",[[0,9,317,105],[4,2,160,41]]],[0,1,4,"2026-05-04T18:07","👷 Split CI build and release workflows",[[0,5,16,6],[0,6,49,24]]],[0,1,6,"2026-05-04T19:18","✨ Add streaming diff renderer for large workspaces",[[0,10,4,0],[0,9,94,18],[3,4,30,9]]],[0,1,7,"2026-05-07T11:29","🐛 Handle empty commit ranges without crashing",[[0,9,74,16],[0,1,66,4]]],[0,0,3,"2026-05-07T20:35","💄 Refine dark mode contrast on subtle borders",[[0,5,21,10]]],[0,1,6,"2026-05-19T19:41","✨ Support incremental cache warm-up on startup",[[0,9,24,5]]],[0,1,4,"2026-05-21T17:25","💄 Refine dark mode contrast on subtle borders",[[0,5,169,52],[0,6,66,10]]],[0,1,6,"2026-05-21T18:13","🔧 Tune linter and formatter rules",[[0,9,254,94],[0,10,10,2],[4,2,46,71]]],[0,0,3,"2026-05-25T14:33","📝 Update architecture notes and CLI flags",[[0,5,135,48],[0,6,55,6]]],[0,1,6,"2026-05-25T15:16","♻️ Refactor state machine into pure reducer hooks",[[0,9,244,63],[0,10,40,8],[3,4,14,5]]],[1,0,0,"2026-05-25T15:48","💄 Refine dark mode contrast on subtle borders",[[0,0,90,27]]],[0,0,0,"2026-05-25T16:10","🧪 Add regression tests for midnight boundary",[[0,0,16,4]]],[0,1,5,"2026-05-25T18:49","🐛 Fix scroll anchor jump when batching updates",[[0,11,117,50],[3,4,18,11]]],[0,1,6,"2026-05-28T12:11","🧪 Add regression tests for midnight boundary",[[0,9,32,13],[3,4,23,4]]],[1,1,5,"2026-05-28T21:33","✨ Implement offline snapshot export pipeline",[[0,8,230,23],[0,12,23,9],[4,2,102,39]]],[0,0,2,"2026-05-29T01:07","✨ Support incremental cache warm-up on startup",[[0,5,169,52],[0,0,9,4],[4,2,142,21]]],[0,0,2,"2026-05-29T02:09","♻️ Simplify chart scale calculation and tick layout",[[0,5,120,15],[4,2,23,49]]],[1,0,2,"2026-05-29T17:38","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,5,8,1]]],[1,1,7,"2026-05-29T20:43","💄 Refine dark mode contrast on subtle borders",[[0,9,68,5],[0,1,59,18]]],[0,1,7,"2026-06-02T17:05","♻️ Simplify chart scale calculation and tick layout",[[0,9,63,13],[0,1,117,51]]],[1,0,3,"2026-06-16T14:56","👷 Split CI build and release workflows",[[0,5,97,40]]],[0,1,4,"2026-06-16T17:33","👷 Split CI build and release workflows",[[0,5,278,77]]],[0,1,4,"2026-06-16T23:11","🐛 Resolve race condition in concurrent fetch queue",[[0,6,147,44],[3,4,34,0]]],[1,1,7,"2026-06-22T18:38","👷 Split CI build and release workflows",[[0,1,23,10]]],[1,1,5,"2026-06-25T12:04","🧪 Add regression tests for midnight boundary",[[0,8,104,27]]],[0,1,5,"2026-06-25T19:06","🐛 Resolve race condition in concurrent fetch queue",[[0,8,51,11]]],[0,1,6,"2026-06-26T00:16","📝 Update architecture notes and CLI flags",[[0,10,3,0],[0,9,5,1]]],[0,0,0,"2026-07-04T13:55","🐛 Fix scroll anchor jump when batching updates",[[0,0,96,26],[4,2,159,49]]],[1,0,1,"2026-07-04T14:37","✨ Support incremental cache warm-up on startup",[[0,1,19,9]]],[1,0,3,"2026-07-04T14:50","✨ Implement offline snapshot export pipeline",[[0,5,87,12],[0,6,139,24],[0,7,34,6]]],[0,1,6,"2026-07-04T18:19","📝 Update architecture notes and CLI flags",[[0,9,179,72],[4,2,169,44]]],[0,0,2,"2026-07-04T22:42","✨ Add streaming diff renderer for large workspaces",[[0,0,75,31],[0,5,12,6]]],[0,1,7,"2026-07-07T12:18","💄 Refine dark mode contrast on subtle borders",[[0,1,13,5],[0,9,187,29],[3,4,3,0]]],[0,0,3,"2026-07-07T14:03","♻️ Refactor state machine into pure reducer hooks",[[0,5,9,2],[0,6,80,30],[0,7,43,4]]],[0,1,6,"2026-07-07T15:25","🐛 Resolve race condition in concurrent fetch queue",[[0,9,37,14],[4,2,161,43]]],[0,0,2,"2026-07-07T20:13","👷 Split CI build and release workflows",[[0,5,159,35]]],[0,1,5,"2026-07-10T19:09","🧪 Add regression tests for midnight boundary",[[0,12,5,2],[0,11,190,32],[0,8,145,53]]],[0,0,2,"2026-07-22T14:58","✨ Implement offline snapshot export pipeline",[[0,0,88,26],[0,3,22,6],[0,5,10,5],[3,4,7,10]]],[0,0,3,"2026-07-22T17:26","📝 Update architecture notes and CLI flags",[[0,6,106,20],[0,5,93,13]]],[0,0,0,"2026-07-23T01:59","🔧 Tune linter and formatter rules",[[0,0,222,62],[0,3,16,5],[3,4,16,9]]],[0,0,3,"2026-08-03T15:19","🧪 Add regression tests for midnight boundary",[[0,7,64,30],[0,5,120,24]]],[0,1,6,"2026-08-03T16:08","💄 Refine dark mode contrast on subtle borders",[[0,9,230,90],[0,10,97,37]]],[1,1,6,"2026-08-03T18:48","✨ Implement offline snapshot export pipeline",[[0,9,83,33],[3,4,22,0]]],[1,1,5,"2026-08-04T16:24","✨ Implement offline snapshot export pipeline",[[0,8,308,96],[0,11,168,41],[3,4,11,9]]],[1,1,5,"2026-08-05T21:34","🐛 Handle empty commit ranges without crashing",[[0,8,114,52],[0,11,3,1]]],[0,0,1,"2026-08-05T23:22","✨ Implement offline snapshot export pipeline",[[0,1,58,5],[0,3,12,2]]],[0,0,1,"2026-08-05T23:35","✨ Implement offline snapshot export pipeline",[[0,1,36,14],[3,4,30,4]]],[0,0,3,"2026-08-06T12:02","📝 Update architecture notes and CLI flags",[[0,7,13,6],[0,5,46,24],[3,4,27,12],[4,2,33,81]]],[0,1,4,"2026-08-06T13:22","✨ Add streaming diff renderer for large workspaces",[[0,5,55,4]]],[0,0,0,"2026-08-06T16:01","💄 Refine dark mode contrast on subtle borders",[[0,0,53,5]]],[0,1,4,"2026-08-06T16:46","👷 Split CI build and release workflows",[[0,5,18,5]]],[1,1,6,"2026-08-07T01:10","🐛 Fix scroll anchor jump when batching updates",[[0,9,87,12]]],[0,1,7,"2026-08-11T12:49","🐛 Handle empty commit ranges without crashing",[[0,1,20,1],[4,2,45,102]]],[0,0,2,"2026-08-11T14:36","👷 Split CI build and release workflows",[[0,5,89,26]]],[0,1,5,"2026-08-11T20:28","🐛 Fix scroll anchor jump when batching updates",[[0,8,73,20],[0,11,77,4],[0,12,73,14],[4,2,147,45]]],[0,1,6,"2026-08-11T20:34","🐛 Handle empty commit ranges without crashing",[[0,9,270,72]]],[0,1,6,"2026-08-12T12:40","✨ Implement offline snapshot export pipeline",[[0,9,241,45],[3,4,17,5],[4,2,98,70]]],[1,0,1,"2026-08-12T14:45","✨ Add streaming diff renderer for large workspaces",[[0,1,107,22]]],[1,1,7,"2026-08-12T19:50","💄 Refine dark mode contrast on subtle borders",[[0,9,38,10],[0,1,4,2]]],[0,1,5,"2026-08-12T20:34","🧪 Add regression tests for midnight boundary",[[0,8,279,115]]],[0,0,0,"2026-08-13T16:42","✨ Add streaming diff renderer for large workspaces",[[0,0,66,12],[0,3,62,12]]],[1,0,3,"2026-08-13T20:50","🐛 Handle empty commit ranges without crashing",[[0,7,91,31]]],[0,1,4,"2026-08-14T11:24","♻️ Simplify chart scale calculation and tick layout",[[0,5,94,20],[0,6,73,5],[4,2,135,114]]],[0,1,4,"2026-08-14T14:44","👷 Split CI build and release workflows",[[0,5,138,31],[0,6,7,0]]],[0,0,1,"2026-08-14T15:06","📝 Update architecture notes and CLI flags",[[0,1,24,6]]],[1,1,5,"2026-08-15T02:45","♻️ Simplify chart scale calculation and tick layout",[[0,8,183,18]]],[1,1,5,"2026-08-17T12:24","🐛 Handle empty commit ranges without crashing",[[0,8,140,56],[0,11,12,4],[3,4,26,6]]],[1,1,7,"2026-08-17T12:31","🐛 Fix scroll anchor jump when batching updates",[[0,1,13,6],[0,9,205,32]]],[0,0,3,"2026-08-17T15:45","🐛 Resolve race condition in concurrent fetch queue",[[0,7,140,19],[0,5,95,29]]],[0,1,7,"2026-08-18T11:40","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,9,28,5],[0,1,12,2],[4,2,71,55]]],[0,0,1,"2026-08-18T21:01","🐛 Fix scroll anchor jump when batching updates",[[0,1,90,12],[0,3,9,4],[3,4,9,5]]],[0,1,6,"2026-08-20T14:40","💄 Refine dark mode contrast on subtle borders",[[0,10,231,99],[0,9,42,2],[3,4,13,0]]],[0,0,0,"2026-08-20T14:49","🐛 Handle empty commit ranges without crashing",[[0,0,150,28],[0,3,32,9],[3,4,28,4]]],[0,1,7,"2026-08-20T15:14","♻️ Refactor state machine into pure reducer hooks",[[0,1,76,17],[3,4,27,2]]],[0,0,3,"2026-08-21T12:22","👷 Split CI build and release workflows",[[0,5,194,61],[0,7,6,0]]],[0,1,7,"2026-08-24T16:27","♻️ Simplify chart scale calculation and tick layout",[[0,9,46,23]]],[0,1,5,"2026-08-24T23:34","👷 Split CI build and release workflows",[[0,8,117,37],[0,12,87,30]]],[0,0,2,"2026-08-25T02:09","🐛 Resolve race condition in concurrent fetch queue",[[0,5,51,17],[0,0,8,3]]],[1,0,0,"2026-08-25T11:12","🐛 Fix scroll anchor jump when batching updates",[[0,0,74,8],[0,3,126,18]]],[0,1,5,"2026-08-25T15:41","📝 Update architecture notes and CLI flags",[[0,8,267,84]]],[0,1,6,"2026-08-25T16:50","✨ Add streaming diff renderer for large workspaces",[[0,9,38,15],[3,4,14,2]]],[0,0,1,"2026-08-25T22:02","♻️ Simplify chart scale calculation and tick layout",[[0,1,47,6],[0,3,8,0]]],[0,1,5,"2026-08-25T23:09","🐛 Fix scroll anchor jump when batching updates",[[0,8,211,70],[0,11,16,8]]],[0,1,6,"2026-08-26T17:19","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,9,244,94]]],[1,0,0,"2026-08-26T22:11","♻️ Refactor state machine into pure reducer hooks",[[0,0,137,21],[0,3,32,9]]],[0,0,3,"2026-08-27T17:48","♻️ Refactor state machine into pure reducer hooks",[[0,7,7,2],[0,5,55,6]]],[0,1,7,"2026-08-28T12:13","🐛 Resolve race condition in concurrent fetch queue",[[0,9,28,8]]],[0,1,4,"2026-08-28T13:46","🐛 Resolve race condition in concurrent fetch queue",[[0,5,139,41]]],[0,0,2,"2026-08-28T16:45","🔧 Tune linter and formatter rules",[[0,5,200,79],[0,0,67,22],[0,3,61,5]]],[0,1,6,"2026-08-29T15:35","🐛 Fix scroll anchor jump when batching updates",[[0,9,155,33]]],[0,1,4,"2026-08-29T17:42","💄 Refine dark mode contrast on subtle borders",[[0,6,190,78],[0,5,7,2]]],[1,0,0,"2026-08-29T20:57","♻️ Refactor state machine into pure reducer hooks",[[0,0,168,53],[3,4,16,10]]],[0,0,3,"2026-08-30T14:09","✨ Support incremental cache warm-up on startup",[[0,6,22,3],[3,4,19,3]]],[0,0,1,"2026-08-30T15:35","♻️ Simplify chart scale calculation and tick layout",[[0,1,27,8],[3,4,17,11]]],[0,1,4,"2026-08-30T17:49","♻️ Refactor state machine into pure reducer hooks",[[0,5,27,10],[4,2,93,14]]],[1,1,5,"2026-08-31T00:05","📝 Update architecture notes and CLI flags",[[0,8,22,10]]],[0,1,6,"2026-08-31T01:36","🧪 Add regression tests for midnight boundary",[[0,9,304,117]]],[0,1,4,"2026-08-31T10:08","🧪 Add regression tests for midnight boundary",[[0,5,378,162],[3,4,20,8]]],[0,0,0,"2026-08-31T17:20","📝 Update architecture notes and CLI flags",[[0,0,8,3],[3,4,31,11]]],[0,1,6,"2026-08-31T23:55","✨ Implement offline snapshot export pipeline",[[0,9,14,5],[3,4,11,11]]],[1,1,5,"2026-09-01T12:12","✨ Add streaming diff renderer for large workspaces",[[0,8,92,48]]],[1,0,2,"2026-09-01T13:11","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,5,297,57]]],[0,1,5,"2026-09-01T15:07","✨ Support incremental cache warm-up on startup",[[0,8,106,22],[0,12,18,4]]],[0,0,1,"2026-09-01T16:11","🐛 Handle empty commit ranges without crashing",[[0,1,41,7]]],[0,0,2,"2026-09-01T17:52","🧪 Add regression tests for midnight boundary",[[0,5,34,15],[3,4,25,4]]],[0,0,3,"2026-09-01T18:36","🐛 Fix scroll anchor jump when batching updates",[[0,7,23,6],[0,6,122,29]]],[0,1,7,"2026-09-01T21:22","♻️ Refactor state machine into pure reducer hooks",[[0,9,55,15],[0,1,64,33],[4,2,39,91]]],[0,0,0,"2026-09-02T15:45","✨ Support incremental cache warm-up on startup",[[0,3,13,4],[0,0,50,16],[3,4,19,10]]],[1,1,5,"2026-09-02T17:50","♻️ Refactor state machine into pure reducer hooks",[[0,8,121,51],[0,12,128,39],[4,2,23,12]]],[0,1,7,"2026-09-02T18:45","✨ Support incremental cache warm-up on startup",[[0,9,165,49]]],[0,0,2,"2026-09-02T20:22","♻️ Simplify chart scale calculation and tick layout",[[0,5,138,34],[0,0,60,8],[3,4,3,10]]],[0,1,6,"2026-09-03T10:34","✨ Implement offline snapshot export pipeline",[[0,9,61,17]]],[0,0,1,"2026-09-03T13:17","🔧 Tune linter and formatter rules",[[0,3,42,6],[0,1,5,0]]],[0,0,1,"2026-09-04T12:41","✨ Implement offline snapshot export pipeline",[[0,1,17,6],[3,4,8,11]]],[0,1,6,"2026-09-04T13:45","✨ Implement offline snapshot export pipeline",[[0,9,206,52]]],[0,1,6,"2026-09-04T14:42","💄 Refine dark mode contrast on subtle borders",[[0,9,200,81],[4,2,116,50]]],[0,1,5,"2026-09-04T16:23","🧪 Add regression tests for midnight boundary",[[0,8,94,21],[0,12,2,0],[0,11,162,73]]],[0,0,0,"2026-09-04T16:30","👷 Split CI build and release workflows",[[0,0,30,3],[3,4,3,5]]],[0,0,1,"2026-09-04T17:42","🐛 Fix scroll anchor jump when batching updates",[[0,1,124,50]]],[1,0,2,"2026-09-04T22:46","🧪 Add regression tests for midnight boundary",[[0,5,99,18],[0,0,23,7],[3,4,29,9]]],[0,0,0,"2026-09-07T16:19","💄 Refine dark mode contrast on subtle borders",[[0,0,8,3],[0,3,96,34]]],[0,0,3,"2026-09-08T01:30","✨ Implement offline snapshot export pipeline",[[0,5,40,2]]],[1,1,4,"2026-09-08T14:27","🐛 Fix scroll anchor jump when batching updates",[[0,6,159,58],[0,5,19,5]]],[0,0,1,"2026-09-08T16:17","🧪 Add regression tests for midnight boundary",[[0,1,15,5]]],[0,1,7,"2026-09-08T18:20","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,9,77,9]]],[0,0,2,"2026-09-08T18:29","✨ Support incremental cache warm-up on startup",[[0,5,77,16],[4,2,129,111]]],[0,1,4,"2026-09-08T21:14","✨ Implement offline snapshot export pipeline",[[0,5,29,2],[0,6,49,7]]],[0,0,1,"2026-09-08T22:29","♻️ Refactor state machine into pure reducer hooks",[[0,3,24,9],[0,1,156,50]]],[0,0,0,"2026-09-09T00:09","🐛 Handle empty commit ranges without crashing",[[0,3,14,6],[0,0,271,63]]],[0,0,3,"2026-09-09T02:10","✨ Add streaming diff renderer for large workspaces",[[0,5,25,13],[0,7,45,11]]],[0,1,5,"2026-09-09T17:40","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,8,142,16],[0,11,195,43],[3,4,10,12]]],[1,1,7,"2026-09-09T17:52","✨ Add streaming diff renderer for large workspaces",[[0,9,50,14],[0,1,10,5]]],[0,0,1,"2026-09-09T19:21","🐛 Handle empty commit ranges without crashing",[[0,1,23,3],[3,4,13,0]]],[0,1,6,"2026-09-10T14:11","🐛 Handle empty commit ranges without crashing",[[0,9,159,43]]],[0,0,2,"2026-09-10T16:45","🐛 Handle empty commit ranges without crashing",[[0,5,131,54]]],[0,1,5,"2026-09-10T16:50","♻️ Refactor state machine into pure reducer hooks",[[0,8,173,66]]],[1,1,6,"2026-09-10T16:54","💄 Refine dark mode contrast on subtle borders",[[0,9,343,50]]],[1,0,3,"2026-09-10T19:49","🐛 Handle empty commit ranges without crashing",[[0,5,65,19],[0,6,76,8]]],[0,1,5,"2026-09-10T21:53","✨ Add streaming diff renderer for large workspaces",[[0,12,81,31],[0,11,10,0]]],[0,0,3,"2026-09-10T22:50","💄 Refine dark mode contrast on subtle borders",[[0,6,7,2],[0,5,80,20]]],[1,0,0,"2026-09-11T00:01","✨ Implement offline snapshot export pipeline",[[0,0,123,57]]],[0,0,2,"2026-09-11T16:15","♻️ Refactor state machine into pure reducer hooks",[[0,5,290,66],[0,3,44,21]]],[0,1,5,"2026-09-11T18:14","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,11,5,1],[0,8,5,1],[3,4,7,3]]],[0,1,7,"2026-09-14T12:06","💄 Refine dark mode contrast on subtle borders",[[0,9,201,43],[0,1,11,3],[4,2,153,33]]],[1,1,7,"2026-09-14T18:36","🐛 Fix scroll anchor jump when batching updates",[[0,9,24,5],[3,4,16,3]]],[0,0,0,"2026-09-15T02:52","✨ Support incremental cache warm-up on startup",[[0,0,52,9],[4,2,163,13]]],[0,1,4,"2026-09-15T11:00","👷 Split CI build and release workflows",[[0,5,28,8],[0,6,230,44]]],[0,0,3,"2026-09-15T12:52","♻️ Refactor state machine into pure reducer hooks",[[0,7,4,0],[0,5,12,6]]],[0,0,2,"2026-09-15T13:58","📝 Update architecture notes and CLI flags",[[0,5,93,37],[0,3,53,8]]],[0,1,5,"2026-09-15T15:30","🐛 Fix scroll anchor jump when batching updates",[[0,12,66,31],[0,8,185,78]]],[0,0,3,"2026-09-15T16:49","🐛 Handle empty commit ranges without crashing",[[0,6,142,17],[0,5,133,12]]],[0,1,5,"2026-09-16T13:26","👷 Split CI build and release workflows",[[0,8,145,51]]],[0,0,0,"2026-09-16T13:33","🧪 Add regression tests for midnight boundary",[[0,0,134,31],[3,4,9,11]]],[0,1,5,"2026-09-16T14:36","🧪 Add regression tests for midnight boundary",[[0,8,242,85]]],[0,0,0,"2026-09-16T16:10","♻️ Refactor state machine into pure reducer hooks",[[0,0,45,5],[3,4,29,2]]],[0,1,7,"2026-09-16T16:13","✨ Support incremental cache warm-up on startup",[[0,9,100,21],[0,1,102,50],[3,4,29,8]]],[0,0,1,"2026-09-16T16:59","✨ Support incremental cache warm-up on startup",[[0,1,248,105]]],[0,0,1,"2026-09-16T17:27","🐛 Handle empty commit ranges without crashing",[[0,1,89,10]]],[0,1,5,"2026-09-16T17:58","✨ Implement offline snapshot export pipeline",[[0,8,167,16],[3,4,10,12]]],[0,0,2,"2026-09-16T23:17","♻️ Refactor state machine into pure reducer hooks",[[0,5,123,44]]],[1,1,5,"2026-09-21T14:48","✨ Implement offline snapshot export pipeline",[[0,8,192,49],[0,11,197,17]]],[0,1,4,"2026-09-21T15:56","✨ Support incremental cache warm-up on startup",[[0,5,13,1],[0,6,70,11]]],[0,1,6,"2026-09-21T16:30","🐛 Handle empty commit ranges without crashing",[[0,9,291,74]]],[0,0,1,"2026-09-21T18:15","🐛 Fix scroll anchor jump when batching updates",[[0,3,22,4],[0,1,49,12],[3,4,17,2]]],[0,1,6,"2026-09-21T18:25","🔧 Tune linter and formatter rules",[[0,9,14,1],[0,10,53,10],[3,4,12,10]]],[0,1,6,"2026-09-22T13:00","👷 Split CI build and release workflows",[[0,9,231,59],[3,4,26,0]]],[0,1,6,"2026-09-22T15:16","♻️ Simplify chart scale calculation and tick layout",[[0,9,122,18],[0,10,7,3]]],[0,1,5,"2026-09-22T17:14","♻️ Simplify chart scale calculation and tick layout",[[0,11,64,15],[0,8,5,0]]],[1,1,6,"2026-09-22T22:51","🐛 Resolve race condition in concurrent fetch queue",[[0,9,344,85],[0,10,38,7],[3,4,25,3]]],[0,0,3,"2026-09-23T00:19","✨ Implement offline snapshot export pipeline",[[0,5,36,2]]],[1,1,4,"2026-09-23T00:20","💄 Refine dark mode contrast on subtle borders",[[0,5,179,51]]],[0,1,4,"2026-09-23T13:01","✨ Support incremental cache warm-up on startup",[[0,5,129,51],[0,6,103,55],[3,4,8,10]]],[0,1,6,"2026-09-23T16:12","📝 Update architecture notes and CLI flags",[[0,9,28,4]]],[0,0,0,"2026-09-23T16:40","📝 Update architecture notes and CLI flags",[[0,0,56,26]]],[1,1,4,"2026-09-23T16:44","♻️ Simplify chart scale calculation and tick layout",[[0,5,182,38]]],[0,0,0,"2026-09-23T17:19","✨ Support incremental cache warm-up on startup",[[0,0,142,49]]],[0,0,0,"2026-09-23T17:38","✨ Support incremental cache warm-up on startup",[[0,0,341,106]]],[0,1,7,"2026-09-24T01:11","📝 Update architecture notes and CLI flags",[[0,9,39,2],[3,4,19,9],[4,2,29,28]]],[0,0,2,"2026-09-24T10:58","💄 Refine dark mode contrast on subtle borders",[[0,5,242,58]]],[0,0,3,"2026-09-24T13:46","✨ Implement offline snapshot export pipeline",[[0,7,100,19],[0,5,2,0]]],[1,1,4,"2026-09-25T15:34","🧪 Add regression tests for midnight boundary",[[0,5,84,26],[0,6,33,10]]],[0,1,7,"2026-09-25T17:08","🐛 Fix scroll anchor jump when batching updates",[[0,1,28,5],[0,9,123,22]]],[0,0,0,"2026-09-25T22:52","✨ Add streaming diff renderer for large workspaces",[[0,0,106,51]]],[0,0,3,"2026-09-26T00:00","🐛 Handle empty commit ranges without crashing",[[0,5,231,45],[0,6,74,15],[0,7,103,41]]],[1,0,1,"2026-09-27T13:13","♻️ Simplify chart scale calculation and tick layout",[[0,1,2,0],[3,4,23,11]]],[0,0,2,"2026-09-27T14:47","🐛 Resolve race condition in concurrent fetch queue",[[0,5,148,49],[0,0,15,1]]],[0,1,5,"2026-09-27T15:21","♻️ Refactor state machine into pure reducer hooks",[[0,8,91,24],[0,11,70,27]]],[0,0,3,"2026-09-27T17:13","🐛 Handle empty commit ranges without crashing",[[0,5,30,9],[0,6,15,3],[0,7,51,26],[3,4,23,7],[4,2,77,69]]],[0,1,6,"2026-09-27T17:29","🐛 Fix scroll anchor jump when batching updates",[[0,10,125,49],[0,9,71,27],[4,2,65,47]]],[0,1,4,"2026-09-27T17:49","🐛 Handle empty commit ranges without crashing",[[0,5,130,22],[0,6,110,50],[3,4,10,4],[4,2,75,107]]],[1,1,6,"2026-09-27T20:56","🧪 Add regression tests for midnight boundary",[[0,9,53,4],[0,10,5,0]]],[0,0,2,"2026-09-28T14:40","📝 Update architecture notes and CLI flags",[[0,5,115,30],[0,0,22,11]]],[0,0,3,"2026-09-28T15:40","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,5,27,3],[0,6,11,4]]],[0,0,1,"2026-09-28T15:56","♻️ Simplify chart scale calculation and tick layout",[[0,1,240,64]]],[0,0,3,"2026-09-28T15:58","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,5,31,3],[0,6,110,50]]],[1,1,4,"2026-09-28T16:09","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,5,141,68],[0,6,116,25]]],[1,1,4,"2026-09-28T16:29","♻️ Simplify chart scale calculation and tick layout",[[0,6,96,23],[0,5,193,47],[3,4,12,1]]],[0,0,3,"2026-09-28T21:12","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,5,18,7],[0,6,10,4],[0,7,3,0]]],[0,0,0,"2026-09-29T00:00","🐛 Resolve race condition in concurrent fetch queue",[[0,0,95,39]]],[1,0,3,"2026-09-29T01:54","🐛 Fix scroll anchor jump when batching updates",[[0,5,45,18],[0,7,45,17],[3,4,33,5]]],[0,1,5,"2026-09-30T13:00","♻️ Simplify chart scale calculation and tick layout",[[0,8,2,0],[4,2,67,12]]],[1,0,1,"2026-09-30T13:00","👷 Split CI build and release workflows",[[0,3,104,45],[0,1,70,8]]],[0,1,5,"2026-09-30T17:02","🐛 Handle empty commit ranges without crashing",[[0,8,283,61]]],[0,1,7,"2026-10-02T10:16","🐛 Handle empty commit ranges without crashing",[[0,1,120,52]]],[0,1,7,"2026-10-02T10:44","👷 Split CI build and release workflows",[[0,1,192,74],[0,9,13,5]]],[1,1,6,"2026-10-02T13:30","🔧 Tune linter and formatter rules",[[0,9,12,5]]],[0,1,6,"2026-10-02T14:31","✨ Support incremental cache warm-up on startup",[[0,9,14,4],[4,2,23,88]]],[1,1,4,"2026-10-02T14:37","♻️ Refactor state machine into pure reducer hooks",[[0,6,24,2]]],[0,1,6,"2026-10-02T14:53","♻️ Refactor state machine into pure reducer hooks",[[0,9,23,8]]],[0,0,3,"2026-10-02T16:05","♻️ Simplify chart scale calculation and tick layout",[[0,6,100,8],[0,7,22,10]]],[0,0,3,"2026-10-02T20:22","♻️ Simplify chart scale calculation and tick layout",[[0,6,56,13],[0,5,112,33]]],[1,1,7,"2026-10-02T20:34","🐛 Fix scroll anchor jump when batching updates",[[0,9,47,20]]],[1,0,3,"2026-10-05T14:53","🧪 Add regression tests for midnight boundary",[[0,6,78,17],[0,5,196,52]]],[0,0,1,"2026-10-05T17:38","♻️ Refactor state machine into pure reducer hooks",[[0,1,128,27]]],[0,1,6,"2026-10-05T18:07","✨ Implement offline snapshot export pipeline",[[0,9,233,78],[0,10,51,19]]],[0,0,1,"2026-10-05T18:18","✨ Add streaming diff renderer for large workspaces",[[0,3,18,3],[3,4,35,2]]],[0,1,7,"2026-10-05T18:53","👷 Split CI build and release workflows",[[0,9,56,19],[0,1,117,15]]],[0,1,5,"2026-10-06T13:24","♻️ Refactor state machine into pure reducer hooks",[[0,8,177,54]]],[1,1,6,"2026-10-06T13:28","🔧 Tune linter and formatter rules",[[0,9,147,35],[0,10,72,18],[4,2,48,17]]],[0,0,0,"2026-10-06T13:48","🧪 Add regression tests for midnight boundary",[[0,0,25,6]]],[0,0,3,"2026-10-06T17:15","🐛 Resolve race condition in concurrent fetch queue",[[0,7,61,14],[0,5,100,30],[0,6,29,13],[3,4,16,1]]],[1,1,5,"2026-10-06T18:01","🧪 Add regression tests for midnight boundary",[[0,8,99,34],[0,12,24,10],[3,4,3,5]]],[0,0,1,"2026-10-07T13:26","♻️ Simplify chart scale calculation and tick layout",[[0,1,227,111],[0,3,42,15]]],[0,1,5,"2026-10-08T01:22","🐛 Resolve race condition in concurrent fetch queue",[[0,8,127,15],[3,4,25,6]]],[1,0,0,"2026-10-09T12:15","🐛 Fix scroll anchor jump when batching updates",[[0,0,158,34],[3,4,6,11]]],[0,0,2,"2026-10-09T12:47","♻️ Simplify chart scale calculation and tick layout",[[0,5,441,127],[0,0,26,7],[3,4,33,6],[4,2,174,64]]],[0,0,0,"2026-10-09T14:07","🔧 Tune linter and formatter rules",[[0,0,81,32]]],[1,0,1,"2026-10-09T18:43","🧪 Add regression tests for midnight boundary",[[0,1,194,68],[4,2,83,116]]],[0,0,3,"2026-10-09T20:36","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,6,65,27],[0,7,30,7]]],[0,1,4,"2026-10-09T21:50","🔧 Tune linter and formatter rules",[[0,5,135,35]]],[0,1,7,"2026-10-09T22:24","✨ Implement offline snapshot export pipeline",[[0,1,51,17],[0,9,33,9],[3,4,33,6]]],[0,0,1,"2026-10-09T23:14","💄 Refine dark mode contrast on subtle borders",[[0,1,20,6],[3,4,4,4]]],[0,1,7,"2026-10-12T10:53","✨ Implement offline snapshot export pipeline",[[0,9,57,8]]],[0,1,6,"2026-10-12T14:48","🐛 Fix scroll anchor jump when batching updates",[[0,9,123,50],[0,10,3,0]]],[0,0,1,"2026-10-12T16:57","🐛 Resolve race condition in concurrent fetch queue",[[0,1,136,26]]],[0,1,6,"2026-10-12T17:39","🐛 Handle empty commit ranges without crashing",[[0,9,70,32],[0,10,4,2]]],[0,0,1,"2026-10-12T22:56","♻️ Simplify chart scale calculation and tick layout",[[0,1,119,53]]],[0,0,3,"2026-10-13T11:39","🧪 Add regression tests for midnight boundary",[[0,7,20,1],[0,6,18,6],[0,5,16,2]]],[0,1,7,"2026-10-13T12:20","♻️ Refactor state machine into pure reducer hooks",[[0,9,137,14],[0,1,162,42]]],[0,1,6,"2026-10-13T13:14","✨ Implement offline snapshot export pipeline",[[0,9,77,24],[0,10,6,2],[3,4,26,4]]],[0,0,2,"2026-10-13T15:37","📝 Update architecture notes and CLI flags",[[0,5,65,29],[4,2,56,20]]],[1,0,3,"2026-10-13T18:04","✨ Support incremental cache warm-up on startup",[[0,7,366,130],[0,5,63,13]]],[0,0,0,"2026-10-13T19:55","🐛 Fix scroll anchor jump when batching updates",[[0,0,79,16]]],[0,1,4,"2026-10-14T00:24","✨ Add streaming diff renderer for large workspaces",[[0,6,119,9],[0,5,94,24]]],[0,0,1,"2026-10-14T01:35","✨ Add streaming diff renderer for large workspaces",[[0,1,177,49]]],[0,0,0,"2026-10-14T14:39","💄 Refine dark mode contrast on subtle borders",[[0,0,170,46],[3,4,26,10]]],[1,1,4,"2026-10-14T16:37","🐛 Resolve race condition in concurrent fetch queue",[[0,5,50,27]]],[0,1,7,"2026-10-14T18:13","💄 Refine dark mode contrast on subtle borders",[[0,9,83,43]]],[0,1,5,"2026-10-14T18:41","♻️ Refactor state machine into pure reducer hooks",[[0,8,48,7]]],[0,1,6,"2026-10-14T19:21","👷 Split CI build and release workflows",[[0,9,175,50]]],[0,1,6,"2026-10-14T23:43","💄 Refine dark mode contrast on subtle borders",[[0,9,74,22],[0,10,141,45]]],[1,0,3,"2026-10-15T02:53","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,5,384,64]]],[0,1,7,"2026-10-15T11:30","🔧 Tune linter and formatter rules",[[0,1,43,6]]],[0,0,1,"2026-10-15T12:27","♻️ Simplify chart scale calculation and tick layout",[[0,1,117,49]]],[0,0,2,"2026-10-15T13:56","💄 Refine dark mode contrast on subtle borders",[[0,0,128,32],[0,5,136,14],[0,3,46,6]]],[1,1,7,"2026-10-15T17:13","📝 Update architecture notes and CLI flags",[[0,9,29,2],[0,1,48,11]]],[0,0,0,"2026-10-15T17:28","✨ Add streaming diff renderer for large workspaces",[[0,0,57,13]]],[0,0,1,"2026-10-15T21:10","💄 Refine dark mode contrast on subtle borders",[[0,1,28,9]]],[0,0,1,"2026-10-15T23:56","✨ Support incremental cache warm-up on startup",[[0,1,24,10],[3,4,6,5]]],[0,1,5,"2026-10-16T15:17","🐛 Fix scroll anchor jump when batching updates",[[0,11,18,2],[0,12,45,2],[0,8,16,7]]],[0,1,7,"2026-10-16T17:25","🧪 Add regression tests for midnight boundary",[[0,9,54,27],[4,2,70,47]]],[0,1,6,"2026-10-16T18:21","🐛 Fix scroll anchor jump when batching updates",[[0,9,443,125]]],[0,0,3,"2026-10-16T19:49","🐛 Resolve race condition in concurrent fetch queue",[[0,5,32,12],[0,6,16,3],[0,7,74,37]]],[0,1,6,"2026-10-16T21:07","📝 Update architecture notes and CLI flags",[[0,9,71,14]]],[0,1,5,"2026-10-16T21:46","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,12,68,27]]],[0,1,5,"2026-10-17T01:29","🐛 Handle empty commit ranges without crashing",[[0,8,188,32]]],[0,1,5,"2026-10-18T14:11","💄 Refine dark mode contrast on subtle borders",[[0,8,274,67],[3,4,4,6]]],[1,1,7,"2026-10-18T17:43","👷 Split CI build and release workflows",[[0,9,336,91],[0,1,33,13]]],[0,1,6,"2026-10-18T17:44","📝 Update architecture notes and CLI flags",[[0,9,97,47],[0,10,43,13]]],[0,0,2,"2026-10-18T18:00","✨ Implement offline snapshot export pipeline",[[0,0,51,8],[3,4,23,6]]],[0,0,2,"2026-10-18T18:26","🐛 Handle empty commit ranges without crashing",[[0,5,269,95]]],[0,0,2,"2026-10-18T18:55","🐛 Resolve race condition in concurrent fetch queue",[[0,5,71,6],[3,4,3,1],[4,2,139,117]]],[0,1,6,"2026-10-19T00:00","🐛 Resolve race condition in concurrent fetch queue",[[0,9,154,14]]],[1,1,6,"2026-10-19T01:08","✨ Support incremental cache warm-up on startup",[[0,10,38,19],[0,9,109,22]]],[0,0,2,"2026-10-19T13:08","✨ Support incremental cache warm-up on startup",[[0,5,52,9],[3,4,11,12]]],[0,0,2,"2026-10-19T13:09","🐛 Fix scroll anchor jump when batching updates",[[0,0,20,9],[0,5,15,4]]],[0,0,1,"2026-10-19T14:58","🧪 Add regression tests for midnight boundary",[[0,1,67,36],[4,2,147,112]]],[1,1,4,"2026-10-19T16:13","📝 Update architecture notes and CLI flags",[[0,5,166,22]]],[0,1,6,"2026-10-19T18:30","♻️ Refactor state machine into pure reducer hooks",[[0,9,118,44]]],[1,0,0,"2026-10-19T18:59","🧪 Add regression tests for midnight boundary",[[0,0,313,79]]],[1,1,5,"2026-10-19T20:14","✨ Add streaming diff renderer for large workspaces",[[0,12,9,3],[0,8,48,23],[3,4,18,0]]],[0,1,4,"2026-10-19T20:55","♻️ Simplify chart scale calculation and tick layout",[[0,6,98,30],[0,5,70,33]]],[0,0,0,"2026-10-19T22:18","🧪 Add regression tests for midnight boundary",[[0,0,292,102],[3,4,7,8]]],[1,0,3,"2026-10-20T13:53","🐛 Handle empty commit ranges without crashing",[[0,5,108,38],[0,7,130,62]]],[0,0,2,"2026-10-20T16:51","🐛 Handle empty commit ranges without crashing",[[0,5,58,19],[0,0,4,1],[3,4,24,1]]],[0,0,1,"2026-10-20T23:12","♻️ Refactor state machine into pure reducer hooks",[[0,1,335,128]]],[0,0,1,"2026-10-21T13:00","💄 Refine dark mode contrast on subtle borders",[[0,3,55,12],[0,1,90,23],[3,4,9,4]]],[0,1,5,"2026-10-21T13:49","✨ Add streaming diff renderer for large workspaces",[[0,12,24,1],[0,8,202,81]]],[0,1,4,"2026-10-21T15:26","🐛 Resolve race condition in concurrent fetch queue",[[0,5,43,22],[0,6,68,31]]],[1,0,3,"2026-10-21T15:52","♻️ Refactor state machine into pure reducer hooks",[[0,6,238,69],[3,4,5,11]]],[0,1,6,"2026-10-21T16:28","♻️ Refactor state machine into pure reducer hooks",[[0,9,143,54]]],[0,1,4,"2026-10-21T17:01","📝 Update architecture notes and CLI flags",[[0,5,21,3],[3,4,15,11]]],[0,0,0,"2026-10-21T17:42","✨ Implement offline snapshot export pipeline",[[0,3,12,0],[0,0,102,25]]],[0,1,6,"2026-10-21T21:58","🐛 Fix scroll anchor jump when batching updates",[[0,9,86,45],[3,4,6,11]]],[0,0,1,"2026-10-22T14:05","✨ Support incremental cache warm-up on startup",[[0,1,106,26]]],[0,1,5,"2026-10-22T14:13","🐛 Fix scroll anchor jump when batching updates",[[0,12,3,1],[0,8,238,85],[0,11,23,9]]],[0,1,5,"2026-10-22T14:35","♻️ Refactor state machine into pure reducer hooks",[[0,8,186,71]]],[1,1,4,"2026-10-22T17:05","🐛 Resolve race condition in concurrent fetch queue",[[0,6,84,30],[0,5,81,10],[3,4,25,1]]],[0,0,2,"2026-10-22T18:12","🐛 Handle empty commit ranges without crashing",[[0,5,80,17]]],[0,0,0,"2026-10-23T00:09","💄 Refine dark mode contrast on subtle borders",[[0,3,47,4],[0,0,65,19],[3,4,20,4]]],[0,0,3,"2026-10-23T12:01","✨ Add streaming diff renderer for large workspaces",[[0,7,79,22],[0,5,38,10]]],[0,0,3,"2026-10-23T14:50","♻️ Refactor state machine into pure reducer hooks",[[0,5,18,5],[0,7,37,10]]],[0,1,4,"2026-10-23T15:23","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,6,11,2],[0,5,39,3],[3,4,19,10]]],[0,0,2,"2026-10-23T16:00","🐛 Fix scroll anchor jump when batching updates",[[0,5,70,31],[3,4,34,9]]],[0,1,6,"2026-10-23T20:25","♻️ Simplify chart scale calculation and tick layout",[[0,10,37,10],[4,2,79,81]]],[0,1,6,"2026-10-23T22:41","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,9,142,25]]],[1,0,0,"2026-10-24T01:50","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,0,490,201]]],[0,1,4,"2026-10-25T13:57","♻️ Refactor state machine into pure reducer hooks",[[0,5,229,67],[0,6,56,5]]],[0,1,6,"2026-10-25T15:02","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,9,141,48]]],[0,1,4,"2026-10-25T15:05","🐛 Handle empty commit ranges without crashing",[[0,6,133,39],[0,5,50,10]]],[1,0,3,"2026-10-25T15:25","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,7,63,18],[0,6,2,1],[0,5,146,24],[3,4,3,8]]],[0,0,1,"2026-10-25T16:53","🐛 Resolve race condition in concurrent fetch queue",[[0,3,69,34],[0,1,52,19],[3,4,19,2]]],[0,0,1,"2026-10-25T20:03","🔧 Tune linter and formatter rules",[[0,1,86,33],[0,3,11,3]]],[0,0,3,"2026-10-25T20:23","✨ Support incremental cache warm-up on startup",[[0,6,72,31],[0,7,42,9],[0,5,147,40],[3,4,20,0]]],[0,1,7,"2026-10-26T19:18","✨ Support incremental cache warm-up on startup",[[0,1,35,11],[0,9,137,22],[3,4,35,3]]],[0,0,1,"2026-10-27T01:16","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,1,208,42]]],[0,1,5,"2026-10-27T01:34","🐛 Handle empty commit ranges without crashing",[[0,8,257,64]]],[0,0,1,"2026-10-27T11:59","♻️ Refactor state machine into pure reducer hooks",[[0,1,94,24]]],[0,1,7,"2026-10-27T13:53","🧪 Add regression tests for midnight boundary",[[0,9,99,8],[0,1,40,21]]],[1,1,5,"2026-10-27T18:21","🐛 Resolve race condition in concurrent fetch queue",[[0,8,168,90],[4,2,86,23]]],[0,0,0,"2026-10-27T19:32","✨ Add streaming diff renderer for large workspaces",[[0,0,377,131]]],[0,0,1,"2026-10-28T12:57","🔧 Tune linter and formatter rules",[[0,1,124,35]]],[1,1,7,"2026-10-28T13:23","✨ Implement offline snapshot export pipeline",[[0,9,45,12],[0,1,28,9],[4,2,63,106]]],[0,0,2,"2026-10-28T14:05","🐛 Handle empty commit ranges without crashing",[[0,5,115,45],[0,3,155,32]]],[0,1,4,"2026-10-28T15:28","✨ Implement offline snapshot export pipeline",[[0,6,189,31],[0,5,37,15]]],[0,0,1,"2026-10-28T15:35","🧪 Add regression tests for midnight boundary",[[0,1,323,115]]],[0,0,3,"2026-10-28T16:36","🐛 Fix scroll anchor jump when batching updates",[[0,6,139,51],[0,5,191,29]]],[0,0,0,"2026-10-28T18:46","📝 Update architecture notes and CLI flags",[[0,0,11,3],[4,2,165,102]]],[0,1,5,"2026-10-29T14:03","👷 Split CI build and release workflows",[[0,8,151,66],[0,11,151,19]]],[0,0,1,"2026-10-29T15:12","♻️ Refactor state machine into pure reducer hooks",[[0,1,74,35]]],[0,0,2,"2026-10-29T17:26","✨ Support incremental cache warm-up on startup",[[0,5,98,4]]],[1,0,0,"2026-10-29T18:40","🧪 Add regression tests for midnight boundary",[[0,0,114,19]]],[0,0,3,"2026-10-29T18:41","🔧 Tune linter and formatter rules",[[0,5,142,11]]],[1,0,3,"2026-10-29T18:49","🐛 Fix scroll anchor jump when batching updates",[[0,5,4,2]]],[0,1,4,"2026-10-29T20:39","📝 Update architecture notes and CLI flags",[[0,6,100,14],[0,5,123,47],[3,4,34,0]]],[0,1,4,"2026-10-29T20:52","✨ Implement offline snapshot export pipeline",[[0,5,43,13],[0,6,94,38]]],[1,0,0,"2026-10-30T14:21","🐛 Fix scroll anchor jump when batching updates",[[0,3,13,4],[4,2,136,103]]],[0,0,1,"2026-10-30T16:43","👷 Split CI build and release workflows",[[0,1,123,38]]],[0,1,6,"2026-10-30T18:25","♻️ Simplify chart scale calculation and tick layout",[[0,10,87,5]]],[0,0,0,"2026-10-30T19:47","🧪 Add regression tests for midnight boundary",[[0,0,154,45]]],[0,0,1,"2026-10-31T00:45","🧪 Add regression tests for midnight boundary",[[0,1,196,46],[4,2,109,67]]],[0,0,1,"2026-11-02T11:38","👷 Split CI build and release workflows",[[0,1,101,29]]],[0,0,3,"2026-11-02T13:10","♻️ Simplify chart scale calculation and tick layout",[[0,6,87,15]]],[0,1,7,"2026-11-02T16:33","🧪 Add regression tests for midnight boundary",[[0,9,74,15]]],[0,0,1,"2026-11-02T20:37","🐛 Handle empty commit ranges without crashing",[[0,1,181,66]]],[0,0,1,"2026-11-04T12:08","✨ Add streaming diff renderer for large workspaces",[[0,1,164,29],[3,4,7,0]]],[0,1,5,"2026-11-04T17:12","📝 Update architecture notes and CLI flags",[[0,8,173,74]]],[1,0,0,"2026-11-04T19:19","♻️ Refactor state machine into pure reducer hooks",[[0,3,120,20],[0,0,88,20],[3,4,28,6],[4,2,76,100]]],[0,1,5,"2026-11-04T20:55","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,8,12,6],[0,11,18,8]]],[0,0,1,"2026-11-04T22:17","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,3,49,24],[0,1,67,31]]],[0,1,5,"2026-11-05T13:32","✨ Support incremental cache warm-up on startup",[[0,11,7,0],[3,4,23,8]]],[1,0,0,"2026-11-05T15:02","🔧 Tune linter and formatter rules",[[0,3,3,1]]],[0,0,0,"2026-11-05T15:20","✨ Implement offline snapshot export pipeline",[[0,0,66,23],[0,3,5,0]]],[0,1,5,"2026-11-05T16:22","🧪 Add regression tests for midnight boundary",[[0,8,380,151]]],[0,1,7,"2026-11-05T16:42","♻️ Simplify chart scale calculation and tick layout",[[0,1,5,2],[0,9,199,70]]],[0,0,3,"2026-11-05T20:15","💄 Refine dark mode contrast on subtle borders",[[0,6,33,4],[0,5,79,18]]],[0,0,2,"2026-11-05T21:09","🐛 Fix scroll anchor jump when batching updates",[[0,0,66,9],[0,5,78,27]]],[1,1,5,"2026-11-05T21:45","♻️ Simplify chart scale calculation and tick layout",[[0,8,84,37],[0,11,33,15],[3,4,3,11]]],[0,1,5,"2026-11-07T17:24","✨ Implement offline snapshot export pipeline",[[0,8,359,82]]],[1,1,7,"2026-11-07T19:15","🐛 Resolve race condition in concurrent fetch queue",[[0,9,85,40],[4,2,126,93]]],[0,0,3,"2026-11-09T13:55","🧪 Add regression tests for midnight boundary",[[0,5,44,18],[0,6,3,0],[4,2,94,26]]],[0,1,7,"2026-11-09T14:25","🐛 Fix scroll anchor jump when batching updates",[[0,9,106,31],[0,1,110,41]]],[0,1,7,"2026-11-09T14:48","✨ Add streaming diff renderer for large workspaces",[[0,1,20,8]]],[0,1,6,"2026-11-09T16:06","💄 Refine dark mode contrast on subtle borders",[[0,9,96,24],[3,4,33,2]]],[1,1,4,"2026-11-09T18:32","👷 Split CI build and release workflows",[[0,5,395,83]]],[1,1,5,"2026-11-10T00:52","🐛 Handle empty commit ranges without crashing",[[0,12,63,21],[0,8,46,9]]],[0,1,7,"2026-11-12T15:09","🐛 Fix scroll anchor jump when batching updates",[[0,1,11,1],[0,9,70,11]]],[0,1,4,"2026-11-12T16:00","🔧 Tune linter and formatter rules",[[0,5,81,37],[0,6,40,6]]],[1,0,1,"2026-11-12T16:38","✨ Support incremental cache warm-up on startup",[[0,1,48,21]]],[1,1,7,"2026-11-12T17:09","🐛 Fix scroll anchor jump when batching updates",[[0,9,64,25],[0,1,86,35],[3,4,17,11]]],[0,1,5,"2026-11-12T17:27","🐛 Fix scroll anchor jump when batching updates",[[0,12,34,14]]],[1,0,3,"2026-11-12T17:50","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,5,126,27],[0,7,161,41],[4,2,92,16]]],[0,1,5,"2026-11-12T18:30","🐛 Handle empty commit ranges without crashing",[[0,8,194,34],[0,12,12,1]]],[1,0,3,"2026-11-12T22:38","🐛 Fix scroll anchor jump when batching updates",[[0,5,4,0]]],[0,0,2,"2026-11-13T13:39","✨ Implement offline snapshot export pipeline",[[0,5,181,30],[0,0,4,1]]],[1,0,3,"2026-11-13T14:04","✨ Add streaming diff renderer for large workspaces",[[0,5,332,48]]],[0,1,7,"2026-11-13T14:24","♻️ Simplify chart scale calculation and tick layout",[[0,1,212,102],[0,9,212,49]]],[0,1,5,"2026-11-13T18:53","✨ Add streaming diff renderer for large workspaces",[[0,8,101,28]]],[0,0,0,"2026-11-16T15:09","📝 Update architecture notes and CLI flags",[[0,0,224,34]]],[0,0,2,"2026-11-16T17:16","📝 Update architecture notes and CLI flags",[[0,5,126,50]]],[0,0,2,"2026-11-16T18:59","👷 Split CI build and release workflows",[[0,5,264,59],[3,4,14,0],[4,2,133,100]]],[1,1,4,"2026-11-16T22:07","♻️ Simplify chart scale calculation and tick layout",[[0,5,272,75],[0,6,45,14]]],[0,0,1,"2026-11-17T11:19","🔧 Tune linter and formatter rules",[[0,1,130,25],[4,2,79,29]]],[0,1,4,"2026-11-17T13:44","🐛 Handle empty commit ranges without crashing",[[0,6,113,35],[0,5,24,8],[4,2,162,63]]],[0,1,5,"2026-11-17T18:27","♻️ Refactor state machine into pure reducer hooks",[[0,11,237,92],[0,8,49,15]]],[0,0,1,"2026-11-17T23:29","🐛 Handle empty commit ranges without crashing",[[0,3,27,3],[0,1,48,13],[3,4,24,12]]],[0,0,3,"2026-11-18T11:20","🐛 Handle empty commit ranges without crashing",[[0,5,136,53],[0,6,81,31]]],[0,1,6,"2026-11-18T12:12","♻️ Simplify chart scale calculation and tick layout",[[0,9,396,60],[3,4,24,4]]],[0,0,1,"2026-11-18T15:54","✨ Add streaming diff renderer for large workspaces",[[0,3,90,37],[0,1,9,2]]],[0,0,1,"2026-11-18T18:19","💄 Refine dark mode contrast on subtle borders",[[0,1,18,1]]],[0,0,2,"2026-11-18T18:39","🔧 Tune linter and formatter rules",[[0,0,24,9],[0,5,162,59],[4,2,125,106]]],[0,0,1,"2026-11-18T22:36","🐛 Fix scroll anchor jump when batching updates",[[0,1,302,87]]],[0,0,3,"2026-11-19T13:41","✨ Support incremental cache warm-up on startup",[[0,7,107,21],[0,5,35,14],[0,6,38,3]]],[0,1,6,"2026-11-19T14:15","🐛 Handle empty commit ranges without crashing",[[0,9,103,31]]],[0,1,4,"2026-11-19T15:08","🔧 Tune linter and formatter rules",[[0,5,134,30],[0,6,19,7]]],[0,0,2,"2026-11-19T16:12","🐛 Handle empty commit ranges without crashing",[[0,5,132,10],[3,4,27,0]]],[0,0,1,"2026-11-19T19:37","✨ Add streaming diff renderer for large workspaces",[[0,1,116,45],[3,4,22,7]]],[0,1,5,"2026-11-19T19:40","👷 Split CI build and release workflows",[[0,8,85,32],[3,4,27,3]]],[1,0,2,"2026-11-19T20:55","🔧 Tune linter and formatter rules",[[0,5,89,39],[0,3,140,35]]],[0,0,0,"2026-11-19T20:55","🐛 Resolve race condition in concurrent fetch queue",[[0,0,131,47]]],[0,0,1,"2026-11-20T01:18","✨ Support incremental cache warm-up on startup",[[0,1,82,20]]],[0,1,5,"2026-11-20T10:40","🧪 Add regression tests for midnight boundary",[[0,12,59,23],[0,8,64,16],[0,11,31,8],[4,2,169,87]]],[0,1,5,"2026-11-20T11:22","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,8,38,4],[0,12,39,19]]],[0,1,5,"2026-11-20T11:28","💄 Refine dark mode contrast on subtle borders",[[0,11,24,2],[0,8,86,34],[4,2,79,35]]],[0,1,5,"2026-11-20T12:20","💄 Refine dark mode contrast on subtle borders",[[0,8,182,17],[3,4,31,9]]],[1,1,5,"2026-11-20T13:09","✨ Implement offline snapshot export pipeline",[[0,8,41,6]]],[0,1,5,"2026-11-20T13:59","📝 Update architecture notes and CLI flags",[[0,8,223,74],[0,11,22,8],[3,4,18,12]]],[0,1,5,"2026-11-20T14:48","🐛 Handle empty commit ranges without crashing",[[0,8,351,98]]],[0,1,5,"2026-11-20T15:03","🐛 Resolve race condition in concurrent fetch queue",[[0,8,169,65]]],[0,1,5,"2026-11-20T15:41","♻️ Simplify chart scale calculation and tick layout",[[0,12,30,10],[0,8,41,7]]],[0,1,5,"2026-11-20T15:44","🐛 Fix scroll anchor jump when batching updates",[[0,12,39,12],[0,8,304,60]]],[0,1,5,"2026-11-20T16:08","🐛 Handle empty commit ranges without crashing",[[0,11,7,3],[0,8,128,33]]],[1,1,5,"2026-11-20T16:18","👷 Split CI build and release workflows",[[0,8,199,36]]],[0,1,5,"2026-11-20T16:20","✨ Support incremental cache warm-up on startup",[[0,12,290,32],[0,8,64,13],[3,4,31,9]]],[0,1,5,"2026-11-20T16:38","🐛 Fix scroll anchor jump when batching updates",[[0,8,4,0],[4,2,79,53]]],[0,1,5,"2026-11-20T16:55","✨ Implement offline snapshot export pipeline",[[0,8,512,134]]],[0,1,5,"2026-11-20T17:18","🧪 Add regression tests for midnight boundary",[[0,8,235,75]]],[0,1,5,"2026-11-20T18:42","🐛 Fix scroll anchor jump when batching updates",[[0,11,138,59],[0,8,121,35],[3,4,21,9]]],[1,1,5,"2026-11-20T19:06","✨ Add streaming diff renderer for large workspaces",[[0,8,49,9]]],[0,1,5,"2026-11-20T20:38","♻️ Refactor state machine into pure reducer hooks",[[0,8,255,42]]],[0,1,5,"2026-11-20T20:51","📝 Update architecture notes and CLI flags",[[0,8,125,24],[3,4,29,1]]],[0,1,5,"2026-11-20T21:03","📝 Update architecture notes and CLI flags",[[0,8,182,67]]],[0,1,5,"2026-11-20T21:44","♻️ Simplify chart scale calculation and tick layout",[[0,8,9,1]]],[0,1,5,"2026-11-20T23:35","♻️ Refactor state machine into pure reducer hooks",[[0,8,121,12]]],[0,1,5,"2026-11-21T01:42","♻️ Simplify chart scale calculation and tick layout",[[0,8,155,65],[3,4,16,5]]],[1,1,5,"2026-11-21T01:46","♻️ Simplify chart scale calculation and tick layout",[[0,11,29,1],[3,4,10,3]]],[0,1,5,"2026-11-21T01:46","🔧 Tune linter and formatter rules",[[0,8,376,116],[0,12,2,0],[3,4,33,10]]],[0,1,5,"2026-11-21T02:02","🐛 Resolve race condition in concurrent fetch queue",[[0,8,36,16]]],[0,1,5,"2026-11-21T02:57","🐛 Fix scroll anchor jump when batching updates",[[0,8,139,30],[0,11,2,0]]],[0,0,1,"2026-11-22T16:23","✨ Implement offline snapshot export pipeline",[[0,3,178,22]]],[0,1,4,"2026-11-22T16:24","📝 Update architecture notes and CLI flags",[[0,6,99,12],[0,5,9,4]]],[0,0,0,"2026-11-22T16:36","✨ Implement offline snapshot export pipeline",[[0,0,18,4],[3,4,5,9]]],[0,1,7,"2026-11-22T18:12","🧪 Add regression tests for midnight boundary",[[0,9,67,23]]],[0,0,0,"2026-11-22T19:46","🧪 Add regression tests for midnight boundary",[[0,0,63,23]]],[0,0,3,"2026-11-22T21:54","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,5,41,14],[4,2,68,74]]],[0,0,0,"2026-11-22T22:59","♻️ Refactor state machine into pure reducer hooks",[[0,0,206,50]]],[0,1,7,"2026-11-23T10:55","🧪 Add regression tests for midnight boundary",[[0,9,206,65],[0,1,39,14]]],[1,0,3,"2026-11-23T15:03","📝 Update architecture notes and CLI flags",[[0,7,14,2],[0,5,128,44]]],[0,1,5,"2026-11-24T14:19","📝 Update architecture notes and CLI flags",[[0,11,83,28],[0,8,166,56]]],[0,0,1,"2026-11-24T16:27","💄 Refine dark mode contrast on subtle borders",[[0,1,165,47]]],[0,1,7,"2026-11-24T16:27","🐛 Fix scroll anchor jump when batching updates",[[0,1,82,27],[0,9,29,5]]],[0,1,4,"2026-11-24T17:06","✨ Support incremental cache warm-up on startup",[[0,6,2,0],[0,5,97,21]]],[0,0,0,"2026-11-25T12:25","💄 Refine dark mode contrast on subtle borders",[[0,0,156,35]]],[0,0,3,"2026-11-25T14:02","📝 Update architecture notes and CLI flags",[[0,7,74,5],[0,5,79,26]]],[0,1,4,"2026-11-25T14:05","📝 Update architecture notes and CLI flags",[[0,5,106,21],[0,6,149,50]]],[0,0,3,"2026-11-25T15:41","♻️ Refactor state machine into pure reducer hooks",[[0,7,112,15]]],[0,1,7,"2026-11-25T17:04","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,9,222,63],[0,1,26,6]]],[1,1,4,"2026-11-25T17:22","📝 Update architecture notes and CLI flags",[[0,5,10,3],[3,4,13,7]]],[0,0,2,"2026-11-25T17:54","♻️ Refactor state machine into pure reducer hooks",[[0,5,6,0]]],[0,0,3,"2026-11-25T18:15","🐛 Handle empty commit ranges without crashing",[[0,5,11,4],[0,6,17,8],[3,4,33,1]]],[0,0,3,"2026-11-25T20:37","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,5,63,15]]],[1,1,5,"2026-11-26T13:19","👷 Split CI build and release workflows",[[0,8,3,0]]],[0,1,7,"2026-11-26T13:28","💄 Refine dark mode contrast on subtle borders",[[0,9,28,8]]],[0,1,4,"2026-11-26T14:28","🔧 Tune linter and formatter rules",[[0,5,92,41]]],[0,0,1,"2026-11-26T17:23","🔧 Tune linter and formatter rules",[[0,1,398,63]]],[0,1,6,"2026-11-26T18:35","♻️ Refactor state machine into pure reducer hooks",[[0,9,121,15]]],[0,1,5,"2026-11-26T18:35","📝 Update architecture notes and CLI flags",[[0,8,93,36]]],[0,0,3,"2026-11-26T19:20","💄 Refine dark mode contrast on subtle borders",[[0,7,66,24],[0,6,99,23],[0,5,26,3]]],[0,0,0,"2026-11-27T00:48","🔧 Tune linter and formatter rules",[[0,0,29,15],[0,3,163,56],[3,4,21,10]]],[0,1,6,"2026-11-27T12:21","💄 Refine dark mode contrast on subtle borders",[[0,9,10,3]]],[0,0,0,"2026-11-27T21:20","🧪 Add regression tests for midnight boundary",[[0,0,113,35]]],[1,0,2,"2026-11-30T16:11","✨ Support incremental cache warm-up on startup",[[0,5,258,110]]],[0,0,2,"2026-11-30T17:18","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,5,44,4]]],[0,0,1,"2026-11-30T18:46","🐛 Fix scroll anchor jump when batching updates",[[0,1,123,52],[3,4,15,9]]],[0,1,7,"2026-12-01T01:29","👷 Split CI build and release workflows",[[0,9,189,56],[0,1,4,1]]],[0,0,1,"2026-12-01T12:28","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,1,227,72],[0,3,5,0],[3,4,4,7]]],[0,0,2,"2026-12-01T12:31","👷 Split CI build and release workflows",[[0,5,12,3],[0,3,166,31]]],[0,1,4,"2026-12-01T17:19","♻️ Simplify chart scale calculation and tick layout",[[0,6,2,1],[0,5,157,22],[4,2,128,50]]],[0,0,2,"2026-12-01T18:23","🔧 Tune linter and formatter rules",[[0,5,50,22]]],[0,0,3,"2026-12-01T18:26","🐛 Resolve race condition in concurrent fetch queue",[[0,6,99,25],[0,7,27,7],[0,5,10,4],[3,4,11,2]]],[0,0,0,"2026-12-01T20:24","📝 Update architecture notes and CLI flags",[[0,0,89,17]]],[1,0,3,"2026-12-02T12:36","✨ Add streaming diff renderer for large workspaces",[[0,6,160,75],[0,7,35,9],[0,5,34,17],[3,4,14,3]]],[0,1,6,"2026-12-02T13:30","🐛 Resolve race condition in concurrent fetch queue",[[0,9,285,54],[3,4,8,2]]],[0,1,6,"2026-12-02T14:03","🐛 Fix scroll anchor jump when batching updates",[[0,9,213,80],[0,10,33,10]]],[0,0,0,"2026-12-02T18:59","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,0,109,41]]],[0,1,5,"2026-12-03T18:09","💄 Refine dark mode contrast on subtle borders",[[0,8,73,7],[3,4,35,10]]],[0,0,3,"2026-12-03T18:12","🧪 Add regression tests for midnight boundary",[[0,5,48,15],[0,7,53,27]]],[1,0,0,"2026-12-03T18:56","📝 Update architecture notes and CLI flags",[[0,0,99,24]]],[0,0,3,"2026-12-04T01:14","🐛 Fix scroll anchor jump when batching updates",[[0,5,204,84],[0,6,36,4],[3,4,25,11]]],[0,1,5,"2026-12-04T12:05","♻️ Refactor state machine into pure reducer hooks",[[0,8,77,14],[0,11,52,18]]],[0,1,5,"2026-12-04T15:30","✨ Implement offline snapshot export pipeline",[[0,8,41,15]]],[0,1,6,"2026-12-04T15:41","🐛 Handle empty commit ranges without crashing",[[0,10,276,128]]],[1,0,2,"2026-12-04T17:53","♻️ Refactor state machine into pure reducer hooks",[[0,0,73,39]]],[0,1,6,"2026-12-05T00:06","🧪 Add regression tests for midnight boundary",[[0,9,108,19]]],[0,0,3,"2026-12-07T10:54","🐛 Resolve race condition in concurrent fetch queue",[[0,7,40,12],[0,5,26,4],[0,6,12,0]]],[0,1,4,"2026-12-07T13:06","🧪 Add regression tests for midnight boundary",[[0,6,279,101]]],[0,1,4,"2026-12-07T14:48","🐛 Fix scroll anchor jump when batching updates",[[0,5,80,15],[0,6,269,70]]],[1,1,4,"2026-12-07T16:23","📝 Update architecture notes and CLI flags",[[0,6,186,16]]],[0,0,3,"2026-12-07T16:31","💄 Refine dark mode contrast on subtle borders",[[0,5,274,37]]],[0,0,3,"2026-12-07T17:30","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,5,24,1]]],[1,1,6,"2026-12-07T18:54","✨ Add streaming diff renderer for large workspaces",[[0,9,173,43],[3,4,26,3]]],[1,1,6,"2026-12-07T19:56","✨ Implement offline snapshot export pipeline",[[0,9,28,9]]],[1,0,1,"2026-12-07T23:53","🐛 Fix scroll anchor jump when batching updates",[[0,1,126,33]]],[0,1,7,"2026-12-08T13:21","📝 Update architecture notes and CLI flags",[[0,1,101,8],[0,9,46,22]]],[0,0,1,"2026-12-08T13:42","🐛 Fix scroll anchor jump when batching updates",[[0,1,3,0]]],[1,1,5,"2026-12-08T13:55","🧪 Add regression tests for midnight boundary",[[0,8,94,13],[0,11,21,6]]],[1,1,4,"2026-12-08T15:56","🧪 Add regression tests for midnight boundary",[[0,6,19,5],[0,5,60,12]]],[0,1,5,"2026-12-08T16:14","♻️ Simplify chart scale calculation and tick layout",[[0,8,108,22],[0,12,44,6]]],[0,1,6,"2026-12-08T16:20","🔧 Tune linter and formatter rules",[[0,9,116,30],[3,4,21,8]]],[1,0,3,"2026-12-08T22:44","🐛 Handle empty commit ranges without crashing",[[0,5,85,36],[0,7,5,0]]],[0,0,3,"2026-12-08T22:56","♻️ Simplify chart scale calculation and tick layout",[[0,5,48,17]]],[1,1,6,"2026-12-09T01:29","🐛 Resolve race condition in concurrent fetch queue",[[0,9,125,7]]],[0,1,4,"2026-12-09T12:13","🐛 Resolve race condition in concurrent fetch queue",[[0,6,37,7],[0,5,18,8],[3,4,7,4],[4,2,31,34]]],[0,0,3,"2026-12-09T18:54","✨ Support incremental cache warm-up on startup",[[0,5,45,15]]],[1,1,4,"2026-12-09T22:50","✨ Add streaming diff renderer for large workspaces",[[0,5,218,74]]],[0,0,1,"2026-12-10T12:15","✨ Add streaming diff renderer for large workspaces",[[0,1,100,11]]],[0,1,5,"2026-12-10T12:55","✨ Support incremental cache warm-up on startup",[[0,8,266,72],[4,2,21,46]]],[0,0,2,"2026-12-10T12:57","✨ Implement offline snapshot export pipeline",[[0,5,34,2]]],[1,0,1,"2026-12-10T15:57","♻️ Refactor state machine into pure reducer hooks",[[0,1,60,13],[3,4,4,1]]],[0,1,4,"2026-12-10T18:07","♻️ Refactor state machine into pure reducer hooks",[[0,5,2,0],[0,6,63,28]]],[0,0,0,"2026-12-10T18:44","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,0,21,10]]],[0,1,6,"2026-12-10T18:45","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,9,12,2]]],[0,0,0,"2026-12-10T20:06","♻️ Simplify chart scale calculation and tick layout",[[0,3,7,0],[0,0,29,9]]],[0,0,1,"2026-12-11T13:14","🐛 Fix scroll anchor jump when batching updates",[[0,1,313,97]]],[0,1,4,"2026-12-11T14:46","🔧 Tune linter and formatter rules",[[0,5,194,47],[0,6,10,1],[3,4,27,8]]],[0,1,5,"2026-12-11T16:18","♻️ Refactor state machine into pure reducer hooks",[[0,8,26,8],[3,4,18,0]]],[0,1,4,"2026-12-11T17:23","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,5,56,14]]],[0,0,0,"2026-12-11T19:32","💄 Refine dark mode contrast on subtle borders",[[0,0,334,78]]],[1,1,4,"2026-12-15T15:05","♻️ Refactor state machine into pure reducer hooks",[[0,6,125,53]]],[0,0,3,"2026-12-15T16:40","✨ Implement offline snapshot export pipeline",[[0,5,33,3],[0,6,68,31]]],[0,1,6,"2026-12-15T17:54","💄 Refine dark mode contrast on subtle borders",[[0,9,277,39]]],[0,0,0,"2026-12-15T20:30","💄 Refine dark mode contrast on subtle borders",[[0,0,27,5]]],[0,1,4,"2026-12-16T00:19","✨ Support incremental cache warm-up on startup",[[0,6,140,29]]],[0,1,7,"2026-12-16T11:32","♻️ Refactor state machine into pure reducer hooks",[[0,9,109,45]]],[0,0,3,"2026-12-16T14:23","🐛 Resolve race condition in concurrent fetch queue",[[0,7,91,18],[0,5,45,12],[0,6,65,28]]],[0,1,6,"2026-12-16T16:12","🐛 Resolve race condition in concurrent fetch queue",[[0,9,224,81]]],[1,1,5,"2026-12-17T13:47","🐛 Handle empty commit ranges without crashing",[[0,8,107,23]]],[0,0,3,"2026-12-17T14:07","♻️ Refactor state machine into pure reducer hooks",[[0,5,249,60],[3,4,27,11]]],[0,1,5,"2026-12-17T15:06","📝 Update architecture notes and CLI flags",[[0,8,25,7]]],[1,0,1,"2026-12-17T16:17","🔧 Tune linter and formatter rules",[[0,1,47,13]]],[0,1,4,"2026-12-17T18:02","🐛 Fix scroll anchor jump when batching updates",[[0,6,87,29],[0,5,173,66],[4,2,160,90]]],[0,1,5,"2026-12-17T18:24","🐛 Fix scroll anchor jump when batching updates",[[0,8,101,17],[0,12,71,6],[3,4,21,2]]],[0,1,5,"2026-12-17T19:57","👷 Split CI build and release workflows",[[0,8,58,25]]],[0,0,2,"2026-12-17T20:54","♻️ Simplify chart scale calculation and tick layout",[[0,5,138,27]]],[0,0,2,"2026-12-18T12:53","💄 Refine dark mode contrast on subtle borders",[[0,5,1160,264]]],[0,0,2,"2026-12-18T15:22","✨ Support incremental cache warm-up on startup",[[0,5,512,181],[0,0,217,92],[3,4,33,2]]],[0,0,2,"2026-12-18T15:39","🐛 Handle empty commit ranges without crashing",[[0,5,1818,191],[0,0,546,136],[4,2,50,103]]],[0,0,2,"2026-12-18T15:46","💄 Refine dark mode contrast on subtle borders",[[0,0,350,133],[0,3,867,395],[0,5,1246,497]]],[1,0,2,"2026-12-18T16:09","🔧 Tune linter and formatter rules",[[0,5,825,72],[0,0,709,279]]],[0,0,2,"2026-12-18T16:49","📝 Update architecture notes and CLI flags",[[0,5,661,229],[0,0,291,78]]],[0,0,2,"2026-12-18T18:02","✨ Add streaming diff renderer for large workspaces",[[0,5,72,22],[4,2,163,35]]],[0,0,2,"2026-12-18T18:17","🐛 Resolve race condition in concurrent fetch queue",[[0,5,716,270]]],[0,0,2,"2026-12-18T20:10","🐛 Handle empty commit ranges without crashing",[[0,5,622,130]]],[0,0,2,"2026-12-18T20:14","💄 Refine dark mode contrast on subtle borders",[[0,5,1242,267],[0,0,5,2]]],[0,0,2,"2026-12-18T20:36","🔧 Tune linter and formatter rules",[[0,5,236,31]]],[0,0,2,"2026-12-18T20:52","✨ Add streaming diff renderer for large workspaces",[[0,5,491,122],[0,3,50,26]]],[0,0,2,"2026-12-19T00:00","✨ Implement offline snapshot export pipeline",[[0,5,547,216],[0,0,136,27]]],[1,0,2,"2026-12-19T02:38","🧪 Add regression tests for midnight boundary",[[0,3,48,9],[0,5,51,22],[0,0,620,298]]],[0,1,6,"2026-12-20T12:50","💄 Refine dark mode contrast on subtle borders",[[0,10,27,4]]],[0,0,2,"2026-12-20T13:50","✨ Add streaming diff renderer for large workspaces",[[0,5,87,22]]],[1,0,1,"2026-12-20T15:11","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,3,99,21],[0,1,51,11]]],[0,0,1,"2026-12-20T17:38","✨ Add streaming diff renderer for large workspaces",[[0,1,27,11]]],[0,1,7,"2026-12-20T18:28","♻️ Refactor state machine into pure reducer hooks",[[0,9,326,123],[0,1,81,15],[3,4,15,1]]],[0,0,1,"2026-12-20T19:13","✨ Add streaming diff renderer for large workspaces",[[0,1,372,135]]],[0,0,1,"2026-12-21T13:03","👷 Split CI build and release workflows",[[0,1,343,34]]],[0,0,2,"2026-12-21T15:01","✨ Support incremental cache warm-up on startup",[[0,5,32,3],[0,0,133,28],[0,3,13,5]]],[0,0,3,"2026-12-21T17:47","✨ Add streaming diff renderer for large workspaces",[[0,7,158,77],[3,4,4,12]]],[0,0,0,"2026-12-21T17:52","💄 Refine dark mode contrast on subtle borders",[[0,0,64,8]]],[1,0,3,"2026-12-21T22:20","✨ Add streaming diff renderer for large workspaces",[[0,5,422,100],[0,7,28,5]]],[0,1,7,"2026-12-22T14:18","✨ Add streaming diff renderer for large workspaces",[[0,9,13,0],[0,1,184,75]]],[0,1,4,"2026-12-22T17:02","✨ Add streaming diff renderer for large workspaces",[[0,5,122,45]]],[0,1,6,"2026-12-22T17:08","✨ Implement offline snapshot export pipeline",[[0,9,135,57]]],[0,1,6,"2026-12-22T17:27","🧪 Add regression tests for midnight boundary",[[0,9,134,53],[3,4,21,9]]],[0,0,2,"2026-12-22T18:02","✨ Support incremental cache warm-up on startup",[[0,5,16,4]]],[0,0,3,"2026-12-22T18:45","✨ Add streaming diff renderer for large workspaces",[[0,5,5,2]]],[0,0,1,"2026-12-23T00:46","✨ Add streaming diff renderer for large workspaces",[[0,1,20,5]]],[1,0,3,"2026-12-25T16:29","✨ Support incremental cache warm-up on startup",[[0,5,28,10],[3,4,24,6]]],[0,0,0,"2026-12-25T17:08","✨ Implement offline snapshot export pipeline",[[0,0,12,1]]],[0,0,0,"2026-12-26T13:58","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,0,8,1]]],[1,0,3,"2026-12-26T14:19","♻️ Refactor state machine into pure reducer hooks",[[0,5,178,52],[0,6,65,7],[3,4,12,5]]],[0,1,7,"2026-12-26T14:41","✨ Support incremental cache warm-up on startup",[[0,9,78,28],[0,1,76,21]]],[0,1,7,"2026-12-26T14:59","⚡️ Cache parsed metadata to cut cold start by 40%",[[0,1,39,8],[0,9,249,70]]],[1,1,4,"2026-12-26T16:02","♻️ Refactor state machine into pure reducer hooks",[[0,6,30,7]]],[0,0,3,"2026-12-26T16:45","🐛 Fix scroll anchor jump when batching updates",[[0,6,68,20],[0,5,97,34]]],[0,0,0,"2026-12-26T17:39","📝 Update architecture notes and CLI flags",[[0,0,134,27]]],[0,1,5,"2026-12-26T22:01","✨ Add streaming diff renderer for large workspaces",[[0,8,112,56],[3,4,32,0]]]]};
+
+const LANG_COLORS = {
+  Swift: '#F05138', TypeScript: '#3178C6', JavaScript: '#F1E05A', Rust: '#DEA584',
+  Go: '#00ADD8', Python: '#3572A5', Vue: '#41B883', CSS: '#563D7C', HTML: '#E34C26',
+  Shell: '#89E051', 'Objective-C': '#438EFF', 'Objective-C++': '#6866FA', Metal: '#8F14E9',
+  Ruby: '#701516', Kotlin: '#A97BFF', Java: '#B07219', C: '#555555', 'C++': '#F34B7D',
+  'C/C++ Header': '#8B949E', Dart: '#00B4AB', 'C#': '#178600', PHP: '#4F5D95',
+  Svelte: '#FF3E00', Lua: '#000080', SQL: '#E38C00', Zig: '#EC915C', Scala: '#C22D40',
+  Dockerfile: '#384D54', Makefile: '#427819', Markdown: '#083FA1', JSON: '#6E7681',
+  YAML: '#CB171E', TOML: '#9C4221', Other: '#6E7681'
+};
+const REPO_PALETTE = ['#F05138', '#3178C6', '#E3B341', '#3FB950', '#A371F7', '#00ADD8', '#DB61A2', '#DEA584'];
+
+const I18N = {
+  zh: {
+    title: y => `Codyssey ${y} 年度代码统计`,
+    navOverview: '总览与日历', navTrends: '月度趋势', navLanguages: '语言',
+    navRepos: '仓库', navPatterns: '提交特征', navMemories: '高光与深夜',
+    allPlatforms: '全部平台', allBranches: '所有分支', defaultBranch: '默认分支', otherBranch: '其他分支',
+    codeOnly: '仅代码', allText: '全部文本', allRepos: '全部仓库', reset: '重置',
+    searchRepo: '搜索仓库…', selectedRepos: n => `已选 ${n} 个仓库`, selectAll: '全选', deselectAll: '全不选',
+    midnightLabel: '00:00 午夜', nextDayPrefix: '次日 ', afterMidnightZone: '次日凌晨',
+    shareBtn: '分享', shareTitle: '分享长图', shareTip: '生成分享图片', saveImage: '保存图片', nativeShare: '分享',
+    showIdsOpt: '展示个人 ID',
+    posterPeakSub: d => `${d} 单日最高`, posterLatestSub: d => `${d} 最晚提交`, posterCommitsVal: n => `${n} 提交`,
+    platform: '平台', branch: '分支', scope: '口径', repo: '仓库',
+    linesUnit: '行', commits: '提交', lines: '行数', activeDays: '活跃日',
+    longestStreak: '最长连续', repos: '仓库', dayUnit: '天',
+    added: n => `+${n} 新增`, deleted: n => `-${n} 删除`, netLabel: n => `净增 ${n}`,
+    calendar: '全年贡献日历', less: '少', more: '多',
+    monthlyTrends: '月度趋势', monthlyDiff: '月度增删', cumNet: '累计净增', unitLines: '单位：行',
+    unitCommits: '单位：提交', languages: '语言', langEvolution: '月度演化', langChurn: '重构率',
+    language: '语言', addDelRatio: '增删比', net: '净增', churnRate: '重构率',
+    churnTooltip: '删除行数 / (新增 + 删除)',
+    repositories: '仓库', repoMonthly: '主力仓库月度投入', otherRepos: '其他仓库',
+    commitPatterns: '提交特征', commitSize: '单次提交规模', commitIntent: '提交意图',
+    medianLines: n => `中位数 ${n} 行`,
+    highlights: '高光与深夜', peakCommits: '提交最密集', peakLines: '改动最多', peakSingle: '单次改动最大',
+    latestDaily: '每日最晚提交', cutoffNote: '次日 07:00 为界',
+    latestOn: d => `${d} 最晚`, pastMidnight: '跨过午夜', medianEnd: '收工中位数',
+    expandMore: n => `展开其余 ${n} 项`, collapse: '收起',
+    viewAllRepos: n => `展开全部 ${n} 个仓库`, hideAllRepos: '收起仓库明细',
+    auditTitle: '统计口径与文件分类核对',
+    auditMeta: (t, dup, m, co) => `扫描 ${t} 个候选仓库，排除 ${dup} 条重复提交，另识别 ${m} 条合并提交与 ${co} 条共同署名提交，行数仅统计作者提交`,
+    auditDesc: '按账户邮箱匹配作者，依据提交哈希、树对象快照与 patch-id 跨仓去重。代码口径自动排除锁文件、依赖目录、生成产物、本地化资源和文档',
+    warnIncomplete: xs => `以下仓库未能完整读取：${xs.join('、')}`,
+    empty: '当前筛选条件下没有匹配数据',
+    months: ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'],
+    weekdays: ['周一','周二','周三','周四','周五','周六','周日'],
+    weekdaysShort: ['一','三','五'],
+    intents: { feat: '新功能', fix: '修复', refactor: '重构', chore: '工程配置', docs: '文档', other: '其他' },
+    kinds: { code: '代码', config: '配置与资源', l10n: '本地化', docs: '文档', lock: '锁文件', gen: '生成与第三方' },
+    themeTips: { auto: '主题：跟随系统', dark: '主题：深色', light: '主题：浅色' },
+    other: '其他', asOf: t => `截至 ${t}`
+  },
+  en: {
+    title: y => `Codyssey ${y} Code Report`,
+    navOverview: 'Overview', navTrends: 'Monthly', navLanguages: 'Languages',
+    navRepos: 'Repositories', navPatterns: 'Patterns', navMemories: 'Highlights',
+    allPlatforms: 'All Platforms', allBranches: 'All Branches', defaultBranch: 'Default', otherBranch: 'Other',
+    codeOnly: 'Code Only', allText: 'All Text', allRepos: 'All Repositories', reset: 'Reset',
+    searchRepo: 'Filter repos…', selectedRepos: n => `${n} repos`, selectAll: 'All', deselectAll: 'None',
+    midnightLabel: '00:00 Midnight', nextDayPrefix: 'Next ', afterMidnightZone: 'After midnight',
+    shareBtn: 'Share', shareTitle: 'Share Card', shareTip: 'Generate share card', saveImage: 'Save Image', nativeShare: 'Share',
+    showIdsOpt: 'Show handles',
+    posterPeakSub: d => `Peak on ${d}`, posterLatestSub: d => `Latest on ${d}`, posterCommitsVal: n => `${n} commits`,
+    platform: 'Platform', branch: 'Branch', scope: 'Scope', repo: 'Repository',
+    linesUnit: 'lines', commits: 'Commits', lines: 'Lines', activeDays: 'Active Days',
+    longestStreak: 'Longest Streak', repos: 'Repos', dayUnit: 'd',
+    added: n => `+${n} added`, deleted: n => `-${n} deleted`, netLabel: n => `${n} net`,
+    calendar: 'Contribution Calendar', less: 'Less', more: 'More',
+    monthlyTrends: 'Monthly Trends', monthlyDiff: 'Additions & Deletions', cumNet: 'Cumulative Net', unitLines: 'Unit: lines',
+    unitCommits: 'Unit: commits', languages: 'Languages', langEvolution: 'Monthly Evolution', langChurn: 'Churn Rate',
+    language: 'Language', addDelRatio: 'Add / Del', net: 'Net', churnRate: 'Churn',
+    churnTooltip: 'Deleted / (Added + Deleted)',
+    repositories: 'Repositories', repoMonthly: 'Monthly Repository Share', otherRepos: 'Others',
+    commitPatterns: 'Commit Patterns', commitSize: 'Commit Size', commitIntent: 'Commit Intent',
+    medianLines: n => `Median ${n} lines`,
+    highlights: 'Highlights & Late Nights', peakCommits: 'Most Commits', peakLines: 'Most Lines Changed', peakSingle: 'Largest Commit',
+    latestDaily: 'Latest Daily Commits', cutoffNote: '07:00 next-day cutoff',
+    latestOn: d => `Latest on ${d}`, pastMidnight: 'Past Midnight', medianEnd: 'Median Cutoff',
+    expandMore: n => `Show ${n} more`, collapse: 'Collapse',
+    viewAllRepos: n => `Show all ${n} repositories`, hideAllRepos: 'Hide repository table',
+    auditTitle: 'Methodology & File Classification',
+    auditMeta: (t, dup, m, co) => `Scanned ${t} repositories, deduplicated ${dup} commits, excluded ${m} merges and ${co} co-authored commits from line totals`,
+    auditDesc: 'Authors matched by verified account emails and deduplicated across repos via commit SHA, tree snapshot, and git patch-id. Code scope excludes lockfiles, vendor/build outputs, localization bundles, and docs',
+    warnIncomplete: xs => `Incomplete repositories: ${xs.join(', ')}`,
+    empty: 'No commits match the active filters',
+    months: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+    weekdays: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+    weekdaysShort: ['Mon','Wed','Fri'],
+    intents: { feat: 'Features', fix: 'Fixes', refactor: 'Refactors', chore: 'Chore & CI', docs: 'Docs', other: 'Other' },
+    kinds: { code: 'Code', config: 'Config & Assets', l10n: 'Localization', docs: 'Docs', lock: 'Lockfiles', gen: 'Generated & Vendor' },
+    themeTips: { auto: 'Theme: System', dark: 'Theme: Dark', light: 'Theme: Light' },
+    other: 'Other', asOf: t => `As of ${t}`
+  }
+};
+
+const savedLang = (() => { try { return localStorage.getItem('codyssey_lang'); } catch { return null; } })();
+const savedTheme = (() => { try { return localStorage.getItem('codyssey_theme'); } catch { return null; } })();
+
+const state = {
+  lang: savedLang || ((navigator.language || 'zh').toLowerCase().startsWith('zh') ? 'zh' : 'en'),
+  theme: savedTheme || 'auto',
+  platform: 'all',
+  branch: 'all',
+  kind: 'code',
+  excludedRepos: new Set(),
+  repoQuery: '',
+  hmMode: 'commits',
+  hmView: '2d',
+  r3Mode: 'commits',
+  shareShowIds: true,
+  moreLangs: false,
+  moreRepos: false,
+  moreLate: false
+};
+
+const GH_ICON = '<svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-label="GitHub"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>';
+const GL_ICON = '<svg width="12" height="12" viewBox="0 0 16 16" fill="#fc6d26" aria-label="GitLab"><path d="M15.97 9.058l-.895-2.756L13.3.842a.37.37 0 0 0-.702 0L10.82 6.302H5.18L3.402.842a.37.37 0 0 0-.702 0L.924 6.302.03 9.058a.74.74 0 0 0 .269.826L8 15.483l7.7-5.599a.74.74 0 0 0 .27-.826z"/></svg>';
+const platIcon = name => `<span class="plat-ico" title="${esc(name)}">${name === 'GitHub' ? GH_ICON : GL_ICON}</span>`;
+
+const el = id => document.getElementById(id);
+let lastSnapshot = null;
+let lastPosterBlob = null;
+let lastPosterUrl = null;
+const esc = s => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+const fmt = n => Math.round(n).toLocaleString('en-US');
+const fmtK = n => {
+  const a = Math.abs(n), s = n < 0 ? '-' : '';
+  if (a >= 1e6) return s + (a / 1e6).toFixed(1) + 'M';
+  if (a >= 1000) return s + (a >= 10000 ? Math.round(a / 1000) : (a / 1000).toFixed(1)) + 'k';
+  return String(Math.round(n));
+};
+const niceStep = max => {
+  if (max <= 0) return 1;
+  const rough = max / 3;
+  const pow = Math.pow(10, Math.floor(Math.log10(rough)));
+  const norm = rough / pow;
+  const step = norm <= 1.5 ? 1 : norm <= 3 ? 2 : norm <= 7 ? 5 : 10;
+  return step * pow;
+};
+const shortRepo = r => r.includes('/') ? r.split('/').slice(1).join('/') : r;
+const langColor = l => LANG_COLORS[l] || '#6E7681';
+const darken = hex => {
+  const h = hex.replace('#', '');
+  if (h.length !== 6) return '#30363d';
+  const f = v => Math.max(24, Math.round(parseInt(v, 16) * 0.72)).toString(16).padStart(2, '0');
+  return '#' + f(h.slice(0,2)) + f(h.slice(2,4)) + f(h.slice(4,6));
+};
+
+// Classify commit message intent (Gitmoji + Conventional Commits + common verbs)
+function classifyIntent(title) {
+  const s = (title || '').trim();
+  const sl = s.toLowerCase();
+  if (/^(✨|🎉|🚩|🌐|feat(\([^)]+\))?!?:|add\b|support\b|implement\b|新增|支持|实现)/i.test(s)) return 'feat';
+  if (/^(🐛|🚑|🩹|🔥|fix(\([^)]+\))?!?:|bugfix|hotfix|repair\b|resolve\b|修复|解决)/i.test(s)) return 'fix';
+  if (/^(♻️|⚡️|🎨|💄|refactor(\([^)]+\))?!?:|perf(\([^)]+\))?!?:|style(\([^)]+\))?!?:|optimi[sz]e|clean|simplify|重构|优化|调整)/i.test(s)) return 'refactor';
+  if (/^(📝|💡|docs(\([^)]+\))?!?:|readme|comment|文档|注释)/i.test(s)) return 'docs';
+  if (/^(👷|🔧|⬆️|⬇️|🧱|🔖|🚀|📦|🧪|✅|chore(\([^)]+\))?!?:|ci(\([^)]+\))?!?:|build(\([^)]+\))?!?:|test(\([^)]+\))?!?:|bump\b|upgrade\b|release\b|config|merge)/i.test(s) || /^v?\d+\.\d+/.test(sl)) return 'chore';
+  return 'other';
+}
+
+// Theme management
+const mq = window.matchMedia('(prefers-color-scheme: dark)');
+function applyTheme() {
+  const resolved = state.theme === 'auto' ? (mq.matches ? 'dark' : 'light') : state.theme;
+  document.documentElement.dataset.theme = resolved;
+  const b = el('themeBtn');
+  b.textContent = { auto: '◐', dark: '☾', light: '☀' }[state.theme];
+  b.title = I18N[state.lang].themeTips[state.theme];
+}
+mq.addEventListener('change', () => { applyTheme(); if (state.hmView === '3d') render(); });
+el('themeBtn').onclick = () => {
+  state.theme = state.theme === 'auto' ? 'dark' : (state.theme === 'dark' ? 'light' : 'auto');
+  try { localStorage.setItem('codyssey_theme', state.theme); } catch {}
+  applyTheme();
+  if (state.hmView === '3d') render();
+};
+
+// Popover picker
+const picker = el('picker');
+el('pickerBtn').onclick = e => { e.stopPropagation(); picker.classList.toggle('open'); };
+picker.onclick = e => e.stopPropagation();
+document.addEventListener('click', () => picker.classList.remove('open'));
+
+// Tooltip helper
+const tip = el('tip');
+function bindTips() {
+  document.querySelectorAll('[data-tip]').forEach(node => {
+    node.onmousemove = e => {
+      tip.textContent = node.dataset.tip;
+      tip.style.opacity = '1';
+      tip.style.left = Math.min(window.innerWidth - 260, e.clientX + 12) + 'px';
+      tip.style.top = Math.max(8, e.clientY - 30) + 'px';
+    };
+    node.onmouseleave = () => { tip.style.opacity = '0'; };
+  });
+}
+
+// Header identities (dynamically filtered by active platform)
+function renderIdentities() {
+  el('yearSpan').textContent = DOC.year;
+  const ids = DOC.identities || {};
+  const activePlat = state.platform === 'all' ? null : DOC.platforms[Number(state.platform)];
+  const parts = [];
+  if (ids.github && ids.github.login && (!activePlat || activePlat === 'GitHub')) {
+    parts.push(`<span class="id-pill">${GH_ICON}@${esc(ids.github.login)}</span>`);
+  }
+  if (ids.gitlab && ids.gitlab.login && (!activePlat || activePlat === 'GitLab')) {
+    parts.push(`<span class="id-pill">${GL_ICON}@${esc(ids.gitlab.login)}</span>`);
+  }
+  el('identities').innerHTML = parts.join('');
+}
+
+// Right rail & scroll-reveal observer
+const chapters = [...document.querySelectorAll('.chapter')];
+function renderRail() {
+  const t = I18N[state.lang];
+  const activeIdx = Math.max(0, [...document.querySelectorAll('.rail-dot')].findIndex(d => d.classList.contains('active')));
+  el('rail').innerHTML = chapters.map((c, i) => `
+    <div class="rail-item">
+      <span class="rail-lbl">${esc(t[c.dataset.railKey])}</span>
+      <button class="rail-dot ${i === activeIdx ? 'active' : ''}" data-idx="${i}" aria-label="${esc(t[c.dataset.railKey])}"></button>
+    </div>`).join('');
+  document.querySelectorAll('.rail-dot').forEach(d => {
+    d.onclick = () => chapters[Number(d.dataset.idx)].scrollIntoView({ behavior: 'smooth' });
+  });
+}
+
+const io = new IntersectionObserver(entries => {
+  entries.forEach(en => {
+    if (en.isIntersecting) {
+      en.target.classList.add('visible');
+      const idx = chapters.indexOf(en.target);
+      document.querySelectorAll('.rail-dot').forEach((d, i) => d.classList.toggle('active', i === idx));
+    }
+  });
+}, { threshold: 0.16 });
+chapters.forEach(c => io.observe(c));
+
+function getPlatformRepos() {
+  const repoMeta = new Map();
+  for (const c of DOC.commits) {
+    if (state.platform !== 'all' && String(c[1]) !== state.platform) continue;
+    const ri = c[2];
+    let m = repoMeta.get(ri);
+    if (!m) { m = { ri, name: DOC.repos[ri], platform: DOC.platforms[c[1]], count: 0 }; repoMeta.set(ri, m); }
+    m.count++;
+  }
+  for (const r of [...state.excludedRepos]) { if (!repoMeta.has(r)) state.excludedRepos.delete(r); }
+  return repoMeta;
+}
+
+function toggleRepoFocus(ri) {
+  const allIds = [...getPlatformRepos().keys()];
+  const selectedIds = allIds.filter(id => !state.excludedRepos.has(id));
+  if (selectedIds.length === allIds.length) {
+    // From "all selected", clicking a repo focuses exclusively on it
+    state.excludedRepos = new Set(allIds.filter(id => id !== ri));
+  } else if (selectedIds.length === 1 && selectedIds[0] === ri) {
+    // Clicking the sole focused repo restores all
+    state.excludedRepos.clear();
+  } else {
+    if (state.excludedRepos.has(ri)) state.excludedRepos.delete(ri);
+    else state.excludedRepos.add(ri);
+  }
+  render();
+}
+
+function renderRepoMultiList() {
+  const t = I18N[state.lang];
+  const repoMeta = getPlatformRepos();
+  const allIds = [...repoMeta.keys()];
+
+  const q = state.repoQuery.trim().toLowerCase();
+  const list = [...repoMeta.values()]
+    .filter(m => !q || m.name.toLowerCase().includes(q))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+
+  const selAllBtn = el('selectAllReposBtn');
+  const deselAllBtn = el('deselectAllReposBtn');
+  selAllBtn.textContent = t.selectAll;
+  deselAllBtn.textContent = t.deselectAll;
+  selAllBtn.style.display = state.excludedRepos.size > 0 ? 'inline' : 'none';
+  deselAllBtn.style.display = state.excludedRepos.size < allIds.length ? 'inline' : 'none';
+  selAllBtn.onclick = () => {
+    if (q) list.forEach(m => state.excludedRepos.delete(m.ri));
+    else state.excludedRepos.clear();
+    render();
+  };
+  deselAllBtn.onclick = () => {
+    if (q) list.forEach(m => state.excludedRepos.add(m.ri));
+    else allIds.forEach(id => state.excludedRepos.add(id));
+    render();
+  };
+
+  const box = el('pkRepoList');
+  box.innerHTML = list.length ? list.map(m => `
+    <label class="pk-repo-item" title="${esc(m.name)}">
+      <input type="checkbox" value="${m.ri}" ${!state.excludedRepos.has(m.ri) ? 'checked' : ''}>
+      ${platIcon(m.platform)}
+      <span class="pk-repo-name">${esc(shortRepo(m.name))}</span>
+      <span class="pk-repo-cnt">${m.count}</span>
+    </label>`).join('') : `<div class="muted" style="padding:10px;text-align:center">${esc(t.empty)}</div>`;
+  box.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+    cb.onchange = () => {
+      const id = Number(cb.value);
+      if (cb.checked) state.excludedRepos.delete(id); else state.excludedRepos.add(id);
+      render();
+    };
+  });
+}
+
+function renderPickerControls() {
+  const t = I18N[state.lang];
+  el('resetBtn').textContent = t.reset;
+
+  const plats = DOC.platforms || [];
+  el('pkPlatformWrap').style.display = plats.length > 1 ? 'block' : 'none';
+  if (plats.length > 1) {
+    const opts = [['all', t.allPlatforms.replace('平台','').replace(' Platforms','')], ...plats.map((p, i) => [String(i), p])];
+    el('pkPlatform').style.gridTemplateColumns = `repeat(${opts.length}, 1fr)`;
+    el('pkPlatform').innerHTML = opts.map(([v, l]) => `<button class="${state.platform === v ? 'active' : ''}" data-v="${v}">${esc(l)}</button>`).join('');
+    el('pkPlatform').querySelectorAll('button').forEach(b => b.onclick = () => {
+      state.platform = b.dataset.v; state.excludedRepos.clear(); render();
+    });
+  }
+
+  const brOpts = [['all', t.allBranches], ['0', t.defaultBranch], ['1', t.otherBranch]];
+  el('pkBranch').innerHTML = brOpts.map(([v, l]) => `<button class="${state.branch === v ? 'active' : ''}" data-v="${v}">${esc(l)}</button>`).join('');
+  el('pkBranch').querySelectorAll('button').forEach(b => b.onclick = () => { state.branch = b.dataset.v; render(); });
+
+  const kOpts = [['code', t.codeOnly], ['all', t.allText]];
+  el('pkKind').innerHTML = kOpts.map(([v, l]) => `<button class="${state.kind === v ? 'active' : ''}" data-v="${v}">${esc(l)}</button>`).join('');
+  el('pkKind').querySelectorAll('button').forEach(b => b.onclick = () => { state.kind = b.dataset.v; render(); });
+
+  const search = el('repoSearch');
+  search.placeholder = t.searchRepo;
+  if (search.value !== state.repoQuery) search.value = state.repoQuery;
+  renderRepoMultiList();
+}
+
+function render() {
+  const t = I18N[state.lang];
+  document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
+  document.title = t.title(DOC.year);
+  el('langBtn').textContent = state.lang === 'zh' ? 'EN' : '中文';
+  document.querySelectorAll('[data-t]').forEach(n => { n.textContent = t[n.dataset.t]; });
+  el('churnTip').title = t.churnTooltip;
+  el('shareBtn').title = t.shareTip;
+  el('savePosterBtn').textContent = t.saveImage;
+  el('nativeShareBtn').textContent = t.nativeShare;
+  applyTheme();
+  renderIdentities();
+  renderRail();
+  renderPickerControls();
+
+  // Active filter summary
+  const allPlatRepos = [...getPlatformRepos().keys()];
+  const selectedRepos = allPlatRepos.filter(id => !state.excludedRepos.has(id));
+  const repoFiltered = state.excludedRepos.size > 0;
+  const activeCnt = (state.platform !== 'all') + (state.branch !== 'all') + (state.kind !== 'code') + repoFiltered;
+  let sumLbl = t.allPlatforms;
+  if (repoFiltered) {
+    sumLbl = selectedRepos.length === 1 ? shortRepo(DOC.repos[selectedRepos[0]]) : t.selectedRepos(selectedRepos.length);
+  } else if (state.platform !== 'all') {
+    sumLbl = DOC.platforms[Number(state.platform)];
+  }
+  el('filterSummary').textContent = sumLbl;
+  const badge = el('filterCnt');
+  badge.style.display = activeCnt ? 'inline-block' : 'none';
+  badge.textContent = activeCnt;
+  el('resetBtn').style.visibility = activeCnt ? 'visible' : 'hidden';
+
+  // Incomplete warning
+  el('warnBox').innerHTML = (DOC.issues && DOC.issues.length)
+    ? `<div class="warn-banner">${esc(t.warnIncomplete(DOC.issues))}</div>` : '';
+
+  // Filter commits
+  const subset = DOC.commits.filter(c =>
+    (state.branch === 'all' || String(c[0]) === state.branch) &&
+    (state.platform === 'all' || String(c[1]) === state.platform) &&
+    !state.excludedRepos.has(c[2])
+  );
+
+  // Aggregate everything in one pass
+  let totalAdd = 0, totalDel = 0;
+  const dayCommits = new Map(); // YYYY-MM-DD -> count
+  const dayLines = new Map();   // YYYY-MM-DD -> {add, del, commits: [...], hours: Array(24)}
+  const monthly = Array.from({ length: 12 }, () => [0, 0]);
+  const langTotals = new Map(); // langIdx -> [add, del]
+  const langMonthly = new Map(); // langIdx -> Array(12)
+  const repoTotals = new Map(); // repoIdx -> {add, del, commits, platform, monthsC: Array(12), monthsL: Array(12), langs: Map}
+  const kindTotals = new Map(); // kindIdx -> [add, del]
+  const commitSizes = [];
+  const intentCounts = { feat: 0, fix: 0, refactor: 0, chore: 0, docs: 0, other: 0 };
+  const codingDays = new Map(); // codingDate (07:00 cutoff) -> latest commit obj
+
+  let bestSingle = null;
+
+  for (const c of subset) {
+    const [sc, pi, ri, tStr, title, chunks] = c;
+    const dateStr = tStr.slice(0, 10);
+    const monthIdx = Number(tStr.slice(5, 7)) - 1;
+    const hour = Number(tStr.slice(11, 13));
+    const minute = Number(tStr.slice(14, 16));
+
+    let cAdd = 0, cDel = 0;
+    for (const [ki, li, a, d] of chunks) {
+      const kt = kindTotals.get(ki) || [0, 0];
+      kt[0] += a; kt[1] += d; kindTotals.set(ki, kt);
+      if (state.kind === 'code' && ki !== 0) continue;
+      cAdd += a; cDel += d;
+
+      const lt = langTotals.get(li) || [0, 0];
+      lt[0] += a; lt[1] += d; langTotals.set(li, lt);
+      let lm = langMonthly.get(li);
+      if (!lm) { lm = Array(12).fill(0); langMonthly.set(li, lm); }
+      lm[monthIdx] += a + d;
+    }
+
+    totalAdd += cAdd; totalDel += cDel;
+    monthly[monthIdx][0] += cAdd; monthly[monthIdx][1] += cDel;
+
+    dayCommits.set(dateStr, (dayCommits.get(dateStr) || 0) + 1);
+    let dl = dayLines.get(dateStr);
+    if (!dl) { dl = { add: 0, del: 0, count: 0, hours: Array(24).fill(0), items: [] }; dayLines.set(dateStr, dl); }
+    dl.add += cAdd; dl.del += cDel; dl.count += 1; dl.hours[hour] += 1;
+    dl.items.push({ title, repo: DOC.repos[ri], loc: cAdd + cDel, add: cAdd, del: cDel });
+
+    let rt = repoTotals.get(ri);
+    if (!rt) {
+      rt = { add: 0, del: 0, commits: 0, platform: DOC.platforms[pi], monthsC: Array(12).fill(0), monthsL: Array(12).fill(0), langs: new Map() };
+      repoTotals.set(ri, rt);
+    }
+    rt.add += cAdd; rt.del += cDel; rt.commits += 1;
+    rt.monthsC[monthIdx] += 1; rt.monthsL[monthIdx] += cAdd + cDel;
+    for (const [ki, li, a, d] of chunks) {
+      if (state.kind === 'code' && ki !== 0) continue;
+      rt.langs.set(li, (rt.langs.get(li) || 0) + a + d);
+    }
+
+    if (cAdd + cDel > 0) {
+      commitSizes.push(cAdd + cDel);
+      if (!bestSingle || cAdd + cDel > bestSingle.loc) {
+        bestSingle = { date: dateStr, time: tStr.slice(11, 16), title, repo: DOC.repos[ri], add: cAdd, del: cDel, loc: cAdd + cDel };
+      }
+    }
+    intentCounts[classifyIntent(title)] += 1;
+
+    // 07:00 cutoff coding day
+    const off = ((hour - 7 + 24) % 24) + minute / 60;
+    let cDate = dateStr;
+    if (hour < 7) {
+      const dtObj = new Date(dateStr + 'T12:00:00Z');
+      dtObj.setUTCDate(dtObj.getUTCDate() - 1);
+      cDate = dtObj.toISOString().slice(0, 10);
+    }
+    const prevLatest = codingDays.get(cDate);
+    if (!prevLatest || off > prevLatest.off) {
+      codingDays.set(cDate, { cDate, time: tStr.slice(11, 16), off, pastMidnight: hour < 7, repo: DOC.repos[ri], title });
+    }
+  }
+
+  // Streak calculation
+  const sortedDates = [...dayCommits.keys()].sort();
+  let maxStreak = 0, curStreak = 0, prevMs = null;
+  for (const ds of sortedDates) {
+    const ms = Date.parse(ds + 'T00:00:00Z');
+    curStreak = (prevMs !== null && ms - prevMs === 86400000) ? curStreak + 1 : 1;
+    if (curStreak > maxStreak) maxStreak = curStreak;
+    prevMs = ms;
+  }
+
+  // 1. Hero + Calendar
+  el('heroTotal').textContent = `${fmt(totalAdd + totalDel)} ${t.linesUnit}`;
+  el('heroAdd').textContent = `+${fmt(totalAdd)}`;
+  el('heroDel').textContent = `-${fmt(totalDel)}`;
+  el('kCom').textContent = fmt(subset.length);
+  el('kDay').textContent = `${sortedDates.length} ${t.dayUnit}`;
+  el('kStr').textContent = `${maxStreak} ${t.dayUnit}`;
+  el('kRep').textContent = fmt(repoTotals.size);
+
+  renderHeatmap(dayCommits, dayLines);
+  renderTrends(monthly);
+  renderLanguages(langTotals, langMonthly);
+  renderRepos(repoTotals);
+  renderPatterns(commitSizes, intentCounts);
+  renderMemories(dayLines, codingDays, bestSingle);
+  renderAudit(kindTotals);
+  lastSnapshot = {
+    totalAdd, totalDel, commits: subset.length, activeDays: sortedDates.length,
+    maxStreak, repoCount: repoTotals.size, dayCommits, langTotals, dayLines, codingDays
+  };
+  bindTips();
+}
+
+function renderHeatmap(dayCommits, dayLines) {
+  const t = I18N[state.lang];
+  const yr = DOC.year;
+  const jan1 = new Date(Date.UTC(yr, 0, 1));
+  const startDow = (jan1.getUTCDay() + 6) % 7; // Monday=0
+  const vals = [];
+  const cells = [];
+  const totalDays = ((yr % 4 === 0 && yr % 100 !== 0) || yr % 400 === 0) ? 366 : 365;
+
+  for (let i = 0; i < totalDays; i++) {
+    const d = new Date(Date.UTC(yr, 0, 1 + i));
+    const ds = d.toISOString().slice(0, 10);
+    const col = Math.floor((startDow + i) / 7);
+    const row = (startDow + i) % 7;
+    const cnt = dayCommits.get(ds) || 0;
+    const dl = dayLines.get(ds);
+    const loc = dl ? dl.add + dl.del : 0;
+    const metric = state.hmMode === 'lines' ? loc : cnt;
+    if (metric > 0) vals.push(metric);
+    cells.push({ ds, col, row, cnt, loc, metric, m: d.getUTCMonth(), dom: d.getUTCDate() });
+  }
+
+  vals.sort((a, b) => a - b);
+  const q = p => vals.length ? vals[Math.min(vals.length - 1, Math.floor(vals.length * p))] : 1;
+  const q1 = q(0.25), q2 = q(0.55), q3 = q(0.82);
+  const lvlOf = v => v <= 0 ? 0 : (v <= q1 ? 1 : v <= q2 ? 2 : v <= q3 ? 3 : 4);
+
+  const hmEl = el('hm');
+  if (state.hmView === '3d') {
+    // True ~28-30 deg high-angle Isometric 3D Prism Calendar with base plinth (github-profile-3d-contrib style)
+    const isLight = document.documentElement.dataset.theme === 'light';
+    const pal = isLight ? [
+      ['#ebedf0', '#dfe3e8', '#cfd5dc'],
+      ['#9be9a8', '#75d486', '#56bc68'],
+      ['#40c463', '#2ca34c', '#1f843a'],
+      ['#30a14e', '#227e3b', '#17602b'],
+      ['#216e39', '#165229', '#0e3b1c']
+    ] : [
+      ['#21262d', '#181c22', '#12151a'],
+      ['#1b6e2d', '#135221', '#0d3a17'],
+      ['#26a641', '#1c8031', '#145f24'],
+      ['#32c852', '#259c3f', '#1a742e'],
+      ['#56e36f', '#34b84d', '#228c37']
+    ];
+    const plinthC = isLight ? ['#f0f2f5', '#dce1e7', '#c5cdd6'] : ['#161b22', '#10141a', '#0a0d12'];
+    const maxM = Math.max(1, vals[vals.length - 1] || 1);
+    const maxCol = Math.max(...cells.map(c => c.col));
+    const dx = 9.0, dy = 4.7;
+    const ox = 132, oy = 84;
+    const toIso = (c, r) => [ox + (c - r) * dx, oy + (c + r) * dy];
+    hmEl.setAttribute('viewBox', '0 0 676 374');
+
+    let svg = '';
+    // Sleek 3D base plinth underneath the full calendar
+    const pT = toIso(-0.7, -0.7), pR = toIso(maxCol + 0.7, -0.7), pB = toIso(maxCol + 0.7, 6.7), pL = toIso(-0.7, 6.7);
+    const slab = 8;
+    svg += `<polygon points="${pL[0].toFixed(1)},${pL[1].toFixed(1)} ${pB[0].toFixed(1)},${pB[1].toFixed(1)} ${pB[0].toFixed(1)},${(pB[1]+slab).toFixed(1)} ${pL[0].toFixed(1)},${(pL[1]+slab).toFixed(1)}" fill="${plinthC[1]}"/>`;
+    svg += `<polygon points="${pB[0].toFixed(1)},${pB[1].toFixed(1)} ${pR[0].toFixed(1)},${pR[1].toFixed(1)} ${pR[0].toFixed(1)},${(pR[1]+slab).toFixed(1)} ${pB[0].toFixed(1)},${(pB[1]+slab).toFixed(1)}" fill="${plinthC[2]}"/>`;
+    svg += `<polygon points="${pT[0].toFixed(1)},${pT[1].toFixed(1)} ${pR[0].toFixed(1)},${pR[1].toFixed(1)} ${pB[0].toFixed(1)},${pB[1].toFixed(1)} ${pL[0].toFixed(1)},${pL[1].toFixed(1)}" fill="${plinthC[0]}"/>`;
+
+    const ordered = [...cells].sort((a, b) => (a.col + a.row) - (b.col + b.row) || a.col - b.col);
+    const logMax = Math.log1p(maxM);
+    for (const c of ordered) {
+      const lv = lvlOf(c.metric);
+      const h = c.metric > 0 ? 10 + (Math.log1p(c.metric) / logMax) * 68 : 3.2;
+      const [cx, cy] = toIso(c.col, c.row);
+      const [topC, leftC, rightC] = pal[lv];
+      const hw = dx * 0.84, hh = dy * 0.84;
+      const ty = cy - h;
+      const pTop = `${cx.toFixed(1)},${(ty - hh).toFixed(1)} ${(cx + hw).toFixed(1)},${ty.toFixed(1)} ${cx.toFixed(1)},${(ty + hh).toFixed(1)} ${(cx - hw).toFixed(1)},${ty.toFixed(1)}`;
+      const pLeft = `${(cx - hw).toFixed(1)},${ty.toFixed(1)} ${cx.toFixed(1)},${(ty + hh).toFixed(1)} ${cx.toFixed(1)},${(cy + hh).toFixed(1)} ${(cx - hw).toFixed(1)},${cy.toFixed(1)}`;
+      const pRight = `${cx.toFixed(1)},${(ty + hh).toFixed(1)} ${(cx + hw).toFixed(1)},${ty.toFixed(1)} ${(cx + hw).toFixed(1)},${cy.toFixed(1)} ${cx.toFixed(1)},${(cy + hh).toFixed(1)}`;
+      const tipTxt = state.lang === 'zh'
+        ? `${c.ds}  ${c.cnt} 次提交  ${fmt(c.loc)} 行`
+        : `${c.ds}  ${c.cnt} commits  ${fmt(c.loc)} lines`;
+      svg += `<g class="hm-cell" style="transition-delay:${c.col * 6}ms" data-tip="${esc(tipTxt)}"><polygon points="${pLeft}" fill="${leftC}"/><polygon points="${pRight}" fill="${rightC}"/><polygon points="${pTop}" fill="${topC}"/></g>`;
+    }
+    hmEl.innerHTML = svg;
+    return;
+  }
+
+  hmEl.setAttribute('viewBox', '0 0 676 102');
+  let svg = '';
+  const monthPlaced = new Set();
+  for (const c of cells) {
+    if (c.dom <= 7 && !monthPlaced.has(c.m)) {
+      monthPlaced.add(c.m);
+      svg += `<text x="${28 + c.col * 12.1}" y="11" class="axis">${t.months[c.m]}</text>`;
+    }
+  }
+  t.weekdaysShort.forEach((lbl, i) => {
+    svg += `<text x="2" y="${29 + i * 23}" class="axis">${lbl}</text>`;
+  });
+  for (const c of cells) {
+    const lv = lvlOf(c.metric);
+    const tipTxt = state.lang === 'zh'
+      ? `${c.ds}  ${c.cnt} 次提交  ${fmt(c.loc)} 行`
+      : `${c.ds}  ${c.cnt} commits  ${fmt(c.loc)} lines`;
+    svg += `<rect class="hm-cell hm-${lv}" style="transition-delay:${c.col * 7}ms" x="${28 + c.col * 12.1}" y="${17 + c.row * 11.6}" width="9.6" height="9.6" rx="2" data-tip="${esc(tipTxt)}"/>`;
+  }
+  hmEl.innerHTML = svg;
+}
+
+function renderTrends(monthly) {
+  const t = I18N[state.lang];
+  const maxA = Math.max(10, ...monthly.map(x => x[0]));
+  const maxD = Math.max(5, ...monthly.map(x => x[1]));
+  const stepA = niceStep(maxA), topA = Math.ceil(maxA / stepA) * stepA;
+  const stepD = niceStep(maxD * 2), botD = Math.max(stepD, Math.ceil(maxD / stepD) * stepD);
+
+  const by = 98, hA = 80, hD = 32;
+  let fSvg = '';
+  for (let v = 0; v <= topA; v += stepA) {
+    const y = by - (v / topA) * hA;
+    fSvg += `<line x1="44" y1="${y.toFixed(1)}" x2="352" y2="${y.toFixed(1)}" class="gline" ${v ? 'stroke-dasharray="2 3"' : ''}/>`;
+    fSvg += `<text x="38" y="${(y + 3).toFixed(1)}" text-anchor="end" class="axis">${v ? '+' + fmtK(v) : '0'}</text>`;
+  }
+  const yNeg = by + hD;
+  fSvg += `<line x1="44" y1="${yNeg}" x2="352" y2="${yNeg}" class="gline" stroke-dasharray="2 3"/>`;
+  fSvg += `<text x="38" y="${yNeg + 3}" text-anchor="end" class="axis">-${fmtK(botD)}</text>`;
+
+  const pA = [], pD = [];
+  monthly.forEach(([a, d], i) => {
+    const x = 52 + i * 26.8;
+    pA.push(`${x.toFixed(1)},${(by - (a / topA) * hA).toFixed(1)}`);
+    pD.push(`${x.toFixed(1)},${(by + (d / botD) * hD).toFixed(1)}`);
+    if (i % 2 === 0 || i === 11) fSvg += `<text x="${x.toFixed(1)}" y="148" text-anchor="middle" class="axis">${t.months[i]}</text>`;
+  });
+  fSvg += `<polygon points="52,${by} ${pA.join(' ')} ${(52 + 11 * 26.8).toFixed(1)},${by}" fill="var(--green)" fill-opacity="0.18"/>`;
+  fSvg += `<polyline class="draw-line" points="${pA.join(' ')}" fill="none" stroke="var(--green)" stroke-width="2.2"/>`;
+  fSvg += `<polygon points="52,${by} ${pD.join(' ')} ${(52 + 11 * 26.8).toFixed(1)},${by}" fill="var(--red)" fill-opacity="0.18"/>`;
+  fSvg += `<polyline class="draw-line" points="${pD.join(' ')}" fill="none" stroke="var(--red)" stroke-width="2"/>`;
+  monthly.forEach(([a, d], i) => {
+    const x = 52 + i * 26.8, y = by - (a / topA) * hA;
+    fSvg += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.2" fill="var(--green)" data-tip="${esc(`${t.months[i]}  +${fmt(a)} / -${fmt(d)}`)}"/>`;
+  });
+  el('freq').innerHTML = fSvg;
+
+  // Cumulative Net LOC (handles negative dips gracefully too)
+  let run = 0;
+  const cum = monthly.map(([a, d]) => (run += a - d));
+  const cMin = Math.min(0, ...cum), cMax = Math.max(10, ...cum);
+  const cStep = niceStep(cMax - cMin);
+  const lo = Math.floor(cMin / cStep) * cStep, hi = Math.ceil(cMax / cStep) * cStep;
+  const span = Math.max(1, hi - lo);
+  const yC = v => 126 - ((v - lo) / span) * 108;
+
+  let cSvg = '';
+  for (let v = lo; v <= hi; v += cStep) {
+    const y = yC(v);
+    cSvg += `<line x1="44" y1="${y.toFixed(1)}" x2="352" y2="${y.toFixed(1)}" class="gline" ${v !== 0 ? 'stroke-dasharray="2 3"' : ''}/>`;
+    cSvg += `<text x="38" y="${(y + 3).toFixed(1)}" text-anchor="end" class="axis">${fmtK(v)}</text>`;
+  }
+  const y0 = yC(0);
+  const cPts = cum.map((v, i) => `${(52 + i * 26.8).toFixed(1)},${yC(v).toFixed(1)}`);
+  cSvg += `<polygon points="52,${y0.toFixed(1)} ${cPts.join(' ')} ${(52 + 11 * 26.8).toFixed(1)},${y0.toFixed(1)}" fill="var(--blue)" fill-opacity="0.16"/>`;
+  cSvg += `<polyline class="draw-line" points="${cPts.join(' ')}" fill="none" stroke="var(--blue)" stroke-width="2.2"/>`;
+  cum.forEach((v, i) => {
+    const x = 52 + i * 26.8, y = yC(v);
+    if (i % 2 === 0 || i === 11) cSvg += `<text x="${x.toFixed(1)}" y="148" text-anchor="middle" class="axis">${t.months[i]}</text>`;
+    cSvg += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.2" fill="var(--blue)" data-tip="${esc(`${t.months[i]}  ${t.net} ${fmt(v)}`)}"/>`;
+  });
+  el('cumul').innerHTML = cSvg;
+}
+
+function renderLanguages(langTotals, langMonthly) {
+  const t = I18N[state.lang];
+  const rows = [...langTotals.entries()]
+    .map(([li, [a, d]]) => ({ li, name: DOC.langs[li], a, d, tot: a + d }))
+    .filter(r => r.tot > 0)
+    .sort((x, y) => y.tot - x.tot);
+  const grand = rows.reduce((s, r) => s + r.tot, 0) || 1;
+
+  // Segmented bar
+  const topSeg = rows.slice(0, 7);
+  const restTot = rows.slice(7).reduce((s, r) => s + r.tot, 0);
+  const segItems = [...topSeg, ...(restTot > 0 ? [{ name: t.other, tot: restTot, isOther: true }] : [])];
+  el('langSeg').innerHTML = segItems.map(r => {
+    const p = (100 * r.tot / grand).toFixed(2);
+    const col = r.isOther ? '#6E7681' : langColor(r.name);
+    return `<div style="width:${p}%;background:${col}" data-tip="${esc(`${r.name}  ${Number(p).toFixed(1)}%  ${fmt(r.tot)}`)}"></div>`;
+  }).join('');
+
+  // Stacked Area (Top 5 + Other)
+  const top5 = rows.slice(0, 5);
+  const series = top5.map(r => ({ name: r.name, col: langColor(r.name), vals: langMonthly.get(r.li) || Array(12).fill(0) }));
+  if (rows.length > 5) {
+    const ov = Array(12).fill(0);
+    rows.slice(5).forEach(r => { const m = langMonthly.get(r.li); if (m) m.forEach((v, i) => ov[i] += v); });
+    series.push({ name: t.other, col: '#6E7681', vals: ov });
+  }
+  el('streamLeg').innerHTML = series.map(s => `<span class="leg-item"><i class="dot" style="background:${s.col}"></i>${esc(s.name)}</span>`).join('');
+
+  const mTotals = Array.from({ length: 12 }, (_, i) => series.reduce((s, r) => s + r.vals[i], 0));
+  const maxS = Math.max(10, ...mTotals);
+  const stepS = niceStep(maxS), topS = Math.ceil(maxS / stepS) * stepS;
+  let sSvg = '';
+  for (let v = 0; v <= topS; v += stepS) {
+    const y = 132 - (v / topS) * 114;
+    sSvg += `<line x1="44" y1="${y.toFixed(1)}" x2="352" y2="${y.toFixed(1)}" class="gline" ${v ? 'stroke-dasharray="2 3"' : ''}/>`;
+    sSvg += `<text x="38" y="${(y + 3).toFixed(1)}" text-anchor="end" class="axis">${fmtK(v)}</text>`;
+  }
+  const xs = Array.from({ length: 12 }, (_, i) => 52 + i * 26.8);
+  let acc = Array(12).fill(0);
+  series.forEach(s => {
+    const prev = [...acc];
+    acc = acc.map((v, i) => v + s.vals[i]);
+    const topPts = acc.map((v, i) => `${xs[i].toFixed(1)},${(132 - (v / topS) * 114).toFixed(1)}`);
+    const botPts = prev.map((v, i) => `${xs[i].toFixed(1)},${(132 - (v / topS) * 114).toFixed(1)}`).reverse();
+    const sum = s.vals.reduce((a, b) => a + b, 0);
+    sSvg += `<polygon points="${topPts.join(' ')} ${botPts.join(' ')}" fill="${s.col}" fill-opacity="0.72" stroke="${s.col}" stroke-width="1" data-tip="${esc(`${s.name}  ${fmt(sum)}`)}"/>`;
+  });
+  xs.forEach((x, i) => { if (i % 2 === 0 || i === 11) sSvg += `<text x="${x.toFixed(1)}" y="150" text-anchor="middle" class="axis">${t.months[i]}</text>`; });
+  el('stream').innerHTML = sSvg;
+
+  // Churn Table
+  const shown = state.moreLangs ? rows : rows.slice(0, 6);
+  el('churnTbl').innerHTML = shown.length ? shown.map(r => {
+    const ratio = Math.round(100 * r.d / r.tot);
+    const net = r.a - r.d;
+    return `<tr>
+      <td><i class="dot" style="background:${langColor(r.name)};margin-right:7px"></i>${esc(r.name)}</td>
+      <td><span class="ctrack" data-tip="${esc(`+${fmt(r.a)} / -${fmt(r.d)}`)}"><i style="width:${(100 * r.a / r.tot).toFixed(1)}%;background:var(--green)"></i><i style="width:${(100 * r.d / r.tot).toFixed(1)}%;background:var(--red)"></i></span></td>
+      <td>${net >= 0 ? '+' : ''}${fmt(net)}</td>
+      <td style="color:${ratio >= 25 ? 'var(--amber)' : 'var(--muted)'}">${ratio}%</td>
+    </tr>`;
+  }).join('') : `<tr><td colspan="4" class="empty">${esc(t.empty)}</td></tr>`;
+
+  const mlb = el('moreLangBtn');
+  mlb.style.display = rows.length > 6 ? 'block' : 'none';
+  mlb.textContent = state.moreLangs ? t.collapse : t.expandMore(rows.length - 6);
+}
+
+function renderRepos(repoTotals) {
+  const t = I18N[state.lang];
+  const rows = [...repoTotals.entries()].map(([ri, r]) => {
+    let topLang = 'Other', topV = -1;
+    r.langs.forEach((v, li) => { if (v > topV) { topV = v; topLang = DOC.langs[li]; } });
+    return { ri, full: DOC.repos[ri], short: shortRepo(DOC.repos[ri]), lang: topLang, tot: r.add + r.del, ...r };
+  }).sort((a, b) => (b.tot || b.commits) - (a.tot || a.commits));
+
+  // Treemap (Top 6)
+  const tmRows = rows.slice(0, 6);
+  const isFilteredRepo = ri => state.excludedRepos.size > 0 && !state.excludedRepos.has(ri);
+  el('treemap').innerHTML = tmRows.length ? tmRows.map((r, i) => {
+    const tall = i < 2 && tmRows.length >= 4;
+    const bg = darken(langColor(r.lang));
+    const sel = isFilteredRepo(r.ri) ? 'selected' : '';
+    return `<div class="tm ${sel}" style="${tall ? 'grid-row:span 2;' : ''}background:${bg}" data-ri="${r.ri}" data-tip="${esc(`${r.full}  ${r.lang}  +${fmt(r.add)} / -${fmt(r.del)}`)}">
+      <b>${esc(r.short)}</b>
+      <span>${esc(r.lang)}  ${fmtK(r.tot)}</span>
+    </div>`;
+  }).join('') : `<div class="empty" style="grid-column:1/-1">${esc(t.empty)}</div>`;
+  el('treemap').querySelectorAll('.tm[data-ri]').forEach(n => {
+    n.onclick = () => toggleRepoFocus(Number(n.dataset.ri));
+  });
+
+  // R3: Monthly Stacked Bars (Top 5 repos + Others)
+  const top5 = rows.slice(0, 5).map((r, i) => ({
+    key: String(r.ri), label: r.short, full: r.full, platform: r.platform,
+    col: REPO_PALETTE[i % REPO_PALETTE.length],
+    vals: state.r3Mode === 'lines' ? r.monthsL : r.monthsC, ri: r.ri
+  }));
+  if (rows.length > 5) {
+    const ov = Array(12).fill(0);
+    rows.slice(5).forEach(r => {
+      const arr = state.r3Mode === 'lines' ? r.monthsL : r.monthsC;
+      arr.forEach((v, i) => ov[i] += v);
+    });
+    top5.push({ key: 'other', label: t.otherRepos, full: t.otherRepos, platform: '', col: '#6E7681', vals: ov, ri: null });
+  }
+
+  el('r3Leg').innerHTML = top5.map((r, idx) => `
+    <span class="r3-item ${r.ri !== null && isFilteredRepo(r.ri) ? 'selected' : ''}" data-idx="${idx}" ${r.ri !== null ? `data-ri="${r.ri}"` : ''}>
+      <i class="dot" style="background:${r.col}"></i>${r.platform ? platIcon(r.platform) : ''}${esc(r.label)}
+    </span>`).join('');
+
+  const monthSums = Array.from({ length: 12 }, (_, m) => top5.reduce((s, r) => s + r.vals[m], 0));
+  const maxM = Math.max(4, ...monthSums);
+  const stepM = niceStep(maxM), topM = Math.ceil(maxM / stepM) * stepM;
+  let svg = `<text x="44" y="10" class="axis">${state.r3Mode === 'lines' ? t.unitLines : t.unitCommits}</text>`;
+  for (let v = 0; v <= topM; v += stepM) {
+    const y = 132 - (v / topM) * 108;
+    svg += `<line x1="44" y1="${y.toFixed(1)}" x2="648" y2="${y.toFixed(1)}" class="gline" ${v ? 'stroke-dasharray="2 3"' : ''}/>`;
+    svg += `<text x="38" y="${(y + 3).toFixed(1)}" text-anchor="end" class="axis">${fmtK(v)}</text>`;
+  }
+  for (let m = 0; m < 12; m++) {
+    let y = 132;
+    const x = 56 + m * 49.5;
+    top5.forEach((r, idx) => {
+      const v = r.vals[m];
+      if (!v) return;
+      const h = (v / topM) * 108;
+      y -= h;
+      const unitTxt = state.r3Mode === 'lines' ? `${fmt(v)} ${t.linesUnit}` : `${fmt(v)} ${t.commits}`;
+      svg += `<rect class="r3bar" data-idx="${idx}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="30" height="${h.toFixed(1)}" rx="0" fill="${r.col}" fill-opacity="0.9" data-tip="${esc(`${r.full}  ${t.months[m]}  ${unitTxt}`)}"/>`;
+    });
+    svg += `<text x="${(x + 15).toFixed(1)}" y="146" text-anchor="middle" class="axis">${t.months[m]}</text>`;
+  }
+  el('r3Svg').innerHTML = svg;
+
+  el('r3Leg').querySelectorAll('.r3-item').forEach(item => {
+    item.onmouseenter = () => {
+      const id = item.dataset.idx;
+      el('r3Svg').querySelectorAll('.r3bar').forEach(b => b.style.opacity = b.dataset.idx === id ? '1' : '0.15');
+    };
+    item.onmouseleave = () => el('r3Svg').querySelectorAll('.r3bar').forEach(b => b.style.opacity = '0.88');
+    if (item.dataset.ri !== undefined) {
+      item.onclick = () => toggleRepoFocus(Number(item.dataset.ri));
+    }
+  });
+
+  // Expandable full repo table
+  const mrb = el('moreRepoBtn');
+  mrb.style.display = rows.length > 0 ? 'block' : 'none';
+  mrb.textContent = state.moreRepos ? t.hideAllRepos : t.viewAllRepos(rows.length);
+  const wrap = el('allRepoWrap');
+  wrap.style.display = state.moreRepos ? 'block' : 'none';
+  if (state.moreRepos) {
+    wrap.innerHTML = `<table>
+      <thead><tr><th>${t.repo}</th><th>${t.commits}</th><th>+</th><th>-</th><th>${t.net}</th></tr></thead>
+      <tbody>${rows.map(r => `<tr>
+        <td><span style="display:inline-flex;align-items:center;gap:6px"><i class="dot" style="background:${langColor(r.lang)}"></i>${platIcon(r.platform)}${esc(r.full)}</span></td>
+        <td>${fmt(r.commits)}</td>
+        <td class="add">+${fmt(r.add)}</td>
+        <td class="del">-${fmt(r.del)}</td>
+        <td>${r.add - r.del >= 0 ? '+' : ''}${fmt(r.add - r.del)}</td>
+      </tr>`).join('')}</tbody>
+    </table>`;
+  }
+}
+
+function renderPatterns(commitSizes, intentCounts) {
+  const t = I18N[state.lang];
+  // Size Histogram
+  const sorted = [...commitSizes].sort((a, b) => a - b);
+  const med = sorted.length ? sorted[Math.floor(sorted.length / 2)] : 0;
+  el('medianTag').textContent = t.medianLines(fmt(med));
+
+  const bins = [
+    ['1–10', 0], ['11–50', 0], ['51–150', 0],
+    ['151–500', 0], ['501–2k', 0], ['2k+', 0]
+  ];
+  for (const s of commitSizes) {
+    if (s <= 10) bins[0][1]++;
+    else if (s <= 50) bins[1][1]++;
+    else if (s <= 150) bins[2][1]++;
+    else if (s <= 500) bins[3][1]++;
+    else if (s <= 2000) bins[4][1]++;
+    else bins[5][1]++;
+  }
+  const hMax = Math.max(4, ...bins.map(b => b[1]));
+  const hStep = niceStep(hMax), hTop = Math.ceil(hMax / hStep) * hStep;
+  const peakIdx = bins.reduce((best, b, i) => b[1] > bins[best][1] ? i : best, 0);
+
+  let hSvg = '';
+  for (let v = 0; v <= hTop; v += hStep) {
+    const y = 124 - (v / hTop) * 102;
+    hSvg += `<line x1="34" y1="${y.toFixed(1)}" x2="332" y2="${y.toFixed(1)}" class="gline" ${v ? 'stroke-dasharray="2 3"' : ''}/>`;
+    hSvg += `<text x="28" y="${(y + 3).toFixed(1)}" text-anchor="end" class="axis">${v}</text>`;
+  }
+  bins.forEach(([lbl, cnt], i) => {
+    const x = 44 + i * 48, h = (cnt / hTop) * 102;
+    hSvg += `<rect class="grow-bar" style="transition-delay:${i * 60}ms" x="${x}" y="${(124 - h).toFixed(1)}" width="32" height="${h.toFixed(1)}" rx="4" fill="${i === peakIdx ? 'var(--green)' : 'var(--border)'}" data-tip="${esc(`${lbl} ${t.linesUnit}  ${cnt} ${t.commits}`)}"/>`;
+    if (cnt > 0) hSvg += `<text x="${x + 16}" y="${(119 - h).toFixed(1)}" text-anchor="middle" class="axis">${cnt}</text>`;
+    hSvg += `<text x="${x + 16}" y="140" text-anchor="middle" class="axis">${lbl}</text>`;
+  });
+  el('hist').innerHTML = hSvg;
+
+  // Intent Donut
+  const intentPalette = { feat: '#3fb950', fix: '#f85149', refactor: '#58a6ff', chore: '#d29922', docs: '#a371f7', other: '#6e7681' };
+  const items = Object.entries(intentCounts)
+    .map(([k, v]) => ({ k, label: t.intents[k], v, col: intentPalette[k] }))
+    .filter(x => x.v > 0)
+    .sort((a, b) => b.v - a.v);
+  const totI = items.reduce((s, x) => s + x.v, 0) || 1;
+  const r = 49, cx = 66, cy = 66, circ = 2 * Math.PI * r;
+  let off = 0, dSvg = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--bg)" stroke-width="15"/>`;
+  items.forEach(x => {
+    const pct = 100 * x.v / totI, len = circ * (pct / 100);
+    dSvg += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${x.col}" stroke-width="15" stroke-dasharray="${Math.max(0, len - 1.6)} ${circ}" stroke-dashoffset="${-off}" transform="rotate(-90 ${cx} ${cy})" data-tip="${esc(`${x.label}  ${x.v} (${pct.toFixed(1)}%)`)}"/>`;
+    off += len;
+  });
+  if (items.length) {
+    dSvg += `<text x="${cx}" y="${cy - 2}" text-anchor="middle" font-size="17" font-weight="700" fill="var(--fg-strong)">${Math.round(100 * items[0].v / totI)}%</text>`;
+    dSvg += `<text x="${cx}" y="${cy + 14}" text-anchor="middle" font-size="11" fill="var(--muted)">${esc(items[0].label)}</text>`;
+  }
+  el('intentDonut').innerHTML = dSvg;
+  el('intentLeg').innerHTML = items.map(x => `
+    <div class="dl-row">
+      <span><i class="dot" style="background:${x.col};margin-right:7px"></i>${esc(x.label)}</span>
+      <span class="muted">${Math.round(100 * x.v / totI)}%</span>
+    </div>`).join('');
+}
+
+function renderMemories(dayLines, codingDays, bestSingle) {
+  const t = I18N[state.lang];
+  const dayEntries = [...dayLines.entries()];
+  const weekdayOf = ds => t.weekdays[(new Date(ds + 'T00:00:00Z').getUTCDay() + 6) % 7];
+
+  const byCommits = [...dayEntries].sort((a, b) => b[1].count - a[1].count || (b[1].add + b[1].del) - (a[1].add + a[1].del));
+  const byLines = [...dayEntries].sort((a, b) => (b[1].add + b[1].del) - (a[1].add + a[1].del));
+
+  const cards = [];
+  if (byCommits.length) {
+    const [ds, d] = byCommits[0];
+    cards.push({ tag: t.peakCommits, cls: '', ds, d, big: t.posterCommitsVal(d.count), sub: `+${fmt(d.add)} / -${fmt(d.del)}` });
+  }
+  if (byLines.length) {
+    let pick = byLines[0];
+    if (byCommits.length && pick[0] === byCommits[0][0]) {
+      pick = byLines.length > 1 ? byLines[1] : null;
+    }
+    if (pick) {
+      const [ds, d] = pick;
+      cards.push({ tag: t.peakLines, cls: 'loc', ds, d, big: `${fmt(d.add + d.del)} ${t.linesUnit}`, sub: `${t.posterCommitsVal(d.count)}  +${fmt(d.add)} / -${fmt(d.del)}` });
+    }
+  }
+
+  el('peakGrid').innerHTML = cards.length ? cards.map(c => {
+    const topItems = [...c.d.items].sort((a, b) => b.loc - a.loc).slice(0, 4);
+    return `<div class="peak-card">
+      <div class="peak-top">
+        <div>
+          <div class="peak-big ${c.cls}">${esc(c.big)}</div>
+          <div class="peak-meta"><span class="peak-date">${c.ds} ${weekdayOf(c.ds)}</span><span>${esc(c.sub)}</span></div>
+        </div>
+        <span class="peak-tag ${c.cls}">${esc(c.tag)}</span>
+      </div>
+      <div class="commit-list">
+        ${topItems.map(it => `<div class="c-item"><span class="c-msg" title="${esc(it.title)}">${esc(it.title)}</span><span class="c-repo">${esc(shortRepo(it.repo))}</span></div>`).join('')}
+      </div>
+    </div>`;
+  }).join('') : `<div class="empty" style="grid-column:1/-1">${esc(t.empty)}</div>`;
+
+  // Daily Latest Commits (07:00 cutoff, sorted strictly by lateness)
+  const lateArr = [...codingDays.values()].sort((a, b) => b.off - a.off || b.cDate.localeCompare(a.cDate));
+  if (!lateArr.length) {
+    el('lateKpis').innerHTML = '';
+    el('nightScatter').innerHTML = '';
+    el('lateList').innerHTML = `<div class="empty">${esc(t.empty)}</div>`;
+    el('moreLateBtn').style.display = 'none';
+    return;
+  }
+
+  const topLate = lateArr[0];
+  const pastMidCnt = lateArr.filter(x => x.pastMidnight).length;
+  const offs = lateArr.map(x => x.off).sort((a, b) => a - b);
+  const medOff = offs[Math.floor(offs.length / 2)];
+  const medHr = Math.floor((medOff + 7) % 24), medMn = Math.floor((medOff % 1) * 60);
+  const medTime = `${String(medHr).padStart(2, '0')}:${String(medMn).padStart(2, '0')}`;
+
+  el('lateKpis').innerHTML = `
+    <div class="late-kpi"><b class="pur">${topLate.time}</b><span>${esc(t.latestOn(topLate.cDate))}</span></div>
+    <div class="late-kpi"><b>${pastMidCnt} ${t.dayUnit}</b><span>${esc(t.pastMidnight)}</span></div>
+    <div class="late-kpi"><b>${medTime}</b><span>${esc(t.medianEnd)}</span></div>`;
+
+  // Calendar-order Scatter Plot: earlier at TOP, later toward BOTTOM (just like a daily calendar!)
+  // offset 0 = 07:00, offset 5 = 12:00, offset 17 = 00:00 (midnight), offset 24 = next 07:00
+  const minOffData = Math.min(...offs);
+  const maxOffData = Math.max(...offs);
+  const minTick = Math.max(0, Math.min(5, Math.floor(minOffData / 3) * 3));
+  const maxTick = Math.min(24, Math.max(18, Math.ceil((maxOffData + 0.6) / 2) * 2));
+  const ySpan = Math.max(6, maxTick - minTick);
+  const yTop = 16, yBot = 148;
+  const yFor = o => yTop + ((o - minTick) / ySpan) * (yBot - yTop);
+
+  let scSvg = '';
+  const xL = 78, xR = 648;
+  // Soft purple band background drawn first
+  if (maxTick > 17) {
+    const yMid = yFor(17);
+    scSvg += `<rect x="${xL}" y="${yMid.toFixed(1)}" width="${xR - xL}" height="${Math.max(0, yBot - yMid).toFixed(1)}" fill="var(--purple)" fill-opacity="0.09" rx="4"/>`;
+  }
+
+  const tickSet = new Set([17]);
+  for (let o = 5; o <= 14; o += 3) {
+    if (o >= minTick) tickSet.add(o);
+  }
+  if (minTick < 5) tickSet.add(minTick);
+  for (let o = 19; o <= maxTick; o += 2) {
+    tickSet.add(o);
+  }
+  const maxExisting = Math.max(...tickSet);
+  if (maxTick - maxExisting >= 1.5) tickSet.add(maxTick);
+
+  const fmtTick = o => {
+    if (o === 17) return t.midnightLabel;
+    const hr = (o + 7) % 24;
+    const hh = `${String(hr).padStart(2, '0')}:00`;
+    return o > 17 ? `${t.nextDayPrefix}${hh}` : hh;
+  };
+  // Draw gridlines before scatter dots and zone badge
+  for (const o of [...tickSet].sort((a, b) => a - b)) {
+    const y = yFor(o), isMid = o === 17;
+    scSvg += `<line x1="${xL}" y1="${y.toFixed(1)}" x2="${xR}" y2="${y.toFixed(1)}" stroke="${isMid ? 'var(--purple)' : 'var(--border-soft)'}" stroke-width="${isMid ? 1.3 : 1}" ${isMid ? 'stroke-dasharray="4 3"' : ''}/>`;
+    scSvg += `<text x="${xL - 6}" y="${(y + 3).toFixed(1)}" text-anchor="end" class="axis" ${isMid ? 'style="fill:var(--purple);font-weight:600"' : ''}>${esc(fmtTick(o))}</text>`;
+  }
+  t.months.forEach((m, i) => {
+    scSvg += `<text x="${(xL + 16 + i * ((xR - xL - 32) / 11)).toFixed(1)}" y="164" text-anchor="middle" class="axis">${m}</text>`;
+  });
+  const jan1Ms = Date.UTC(DOC.year, 0, 1);
+  for (const item of lateArr) {
+    const dayIdx = Math.max(0, Math.min(365, Math.round((Date.parse(item.cDate + 'T00:00:00Z') - jan1Ms) / 86400000)));
+    const x = xL + 8 + (dayIdx / 365) * (xR - xL - 16);
+    const y = yFor(item.off);
+    const col = item.pastMidnight ? 'var(--purple)' : (item.off >= 14 ? 'var(--amber)' : 'var(--blue)');
+    scSvg += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${item.pastMidnight ? 4 : 3}" fill="${col}" fill-opacity="${item.pastMidnight ? 0.92 : 0.72}" data-tip="${esc(`${item.cDate} ${item.time}  ${shortRepo(item.repo)}  ${item.title}`)}"/>`;
+  }
+  // Draw after-midnight zone badge ON TOP with solid pill backing so no gridline ever strikes through it
+  if (maxTick > 17) {
+    const yMid = yFor(17);
+    const badgeW = state.lang === 'zh' ? 54 : 84;
+    const bx = xR - badgeW - 6, by = Math.min(yBot - 19, yMid + 5);
+    scSvg += `<rect x="${bx}" y="${by.toFixed(1)}" width="${badgeW}" height="16" rx="4" fill="var(--surface)" fill-opacity="0.92"/>`;
+    scSvg += `<text x="${bx + badgeW / 2}" y="${(by + 11.5).toFixed(1)}" text-anchor="middle" class="axis" style="fill:var(--purple);font-weight:600">${esc(t.afterMidnightZone)}</text>`;
+  }
+  el('nightScatter').innerHTML = scSvg;
+
+  const shown = state.moreLate ? lateArr.slice(0, 30) : lateArr.slice(0, 6);
+  el('lateList').innerHTML = shown.map(item => `
+    <div class="late-row">
+      <span class="muted">${item.cDate}</span>
+      <span class="late-time ${item.pastMidnight ? 'pur' : 'amb'}">${item.time}</span>
+      <span class="c-msg" title="${esc(item.title)}">${esc(item.title)}</span>
+      <span class="c-repo">${esc(shortRepo(item.repo))}</span>
+    </div>`).join('');
+
+  const ml = el('moreLateBtn');
+  const rem = Math.min(30, lateArr.length) - 6;
+  ml.style.display = rem > 0 ? 'block' : 'none';
+  ml.textContent = state.moreLate ? t.collapse : t.expandMore(rem);
+}
+
+function renderAudit(kindTotals) {
+  const t = I18N[state.lang];
+  const palette = { code: 'var(--green)', config: 'var(--blue)', l10n: 'var(--amber)', docs: 'var(--purple)', lock: '#6e7681', gen: '#484f58' };
+  const items = [];
+  let sum = 0;
+  for (const [ki, [a, d]] of kindTotals.entries()) {
+    const code = DOC.kinds[ki];
+    if (!code || code === 'bin' || a + d === 0) continue;
+    items.push({ code, label: t.kinds[code] || code, tot: a + d, col: palette[code] || '#6e7681' });
+    sum += a + d;
+  }
+  items.sort((a, b) => b.tot - a.tot);
+  el('catBar').innerHTML = items.map(x => `<div style="width:${(100 * x.tot / (sum || 1)).toFixed(2)}%;background:${x.col}" data-tip="${esc(`${x.label}  ${fmt(x.tot)}`)}"></div>`).join('');
+  el('catLeg').innerHTML = items.map(x => `<span><i class="dot" style="background:${x.col};margin-right:5px"></i>${esc(x.label)} ${(100 * x.tot / (sum || 1)).toFixed(1)}%</span>`).join('');
+
+  const c = DOC.counts || {};
+  el('auditMeta').textContent = t.auditMeta(DOC.totalRepos || DOC.repos.length, c.duplicate || 0, c.merge || 0, c.coauthor || 0);
+  el('auditStamp').textContent = t.asOf((DOC.until || '').slice(0, 16).replace('T', ' ') + (DOC.tz ? ' ' + DOC.tz : ''));
+}
+
+// Event bindings
+el('langBtn').onclick = () => {
+  state.lang = state.lang === 'zh' ? 'en' : 'zh';
+  try { localStorage.setItem('codyssey_lang', state.lang); } catch {}
+  render();
+};
+el('resetBtn').onclick = () => {
+  state.platform = 'all'; state.branch = 'all'; state.kind = 'code'; state.excludedRepos.clear(); state.repoQuery = '';
+  render();
+};
+el('repoSearch').oninput = e => { state.repoQuery = e.target.value; renderRepoMultiList(); };
+el('hmView').querySelectorAll('button').forEach(b => b.onclick = () => {
+  el('hmView').querySelectorAll('button').forEach(x => x.classList.remove('active'));
+  b.classList.add('active'); state.hmView = b.dataset.v; render();
+});
+el('hmMode').querySelectorAll('button').forEach(b => b.onclick = () => {
+  el('hmMode').querySelectorAll('button').forEach(x => x.classList.remove('active'));
+  b.classList.add('active'); state.hmMode = b.dataset.m; render();
+});
+el('r3Mode').querySelectorAll('button').forEach(b => b.onclick = () => {
+  el('r3Mode').querySelectorAll('button').forEach(x => x.classList.remove('active'));
+  b.classList.add('active'); state.r3Mode = b.dataset.m; render();
+});
+el('moreLangBtn').onclick = () => { state.moreLangs = !state.moreLangs; render(); };
+el('moreRepoBtn').onclick = () => { state.moreRepos = !state.moreRepos; render(); };
+el('moreLateBtn').onclick = () => { state.moreLate = !state.moreLate; render(); };
+
+// 9:16 Mobile Share Poster Generator (S3 refined, 1080x1920 Retina PNG, 100% offline Canvas)
+function roundRectPath(ctx, x, y, w, h, r) {
+  const rr = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.closePath();
+}
+
+function drawGitHubIcon(ctx, x, y, size, color) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size / 16, size / 16);
+  ctx.fillStyle = color;
+  ctx.fill(new Path2D('M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z'));
+  ctx.restore();
+}
+
+function drawGitLabIcon(ctx, x, y, size) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size / 16, size / 16);
+  ctx.fillStyle = '#fc6d26';
+  ctx.fill(new Path2D('M15.97 9.058l-.895-2.756L13.3.842a.37.37 0 0 0-.702 0L10.82 6.302H5.18L3.402.842a.37.37 0 0 0-.702 0L.924 6.302.03 9.058a.74.74 0 0 0 .269.826L8 15.483l7.7-5.599a.74.74 0 0 0 .27-.826z'));
+  ctx.restore();
+}
+
+function buildPosterCanvas() {
+  const s = lastSnapshot;
+  if (!s) return null;
+  const t = I18N[state.lang];
+  const isLight = document.documentElement.dataset.theme === 'light';
+  const W = 360, H = 640, S = 3;
+  const cv = document.createElement('canvas');
+  cv.width = W * S; cv.height = H * S;
+  const ctx = cv.getContext('2d');
+  ctx.scale(S, S);
+
+  const font = '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif';
+  const C = isLight ? {
+    bg: '#f8fafc', fg: '#111827', fg2: '#374151', muted: '#6b7280',
+    glass: 'rgba(255,255,255,0.82)', border: 'rgba(15,23,42,0.10)',
+    green: '#1a7f37', red: '#cf222e', blue: '#0969da', purple: '#8250df',
+    hm: ['#e5e7eb', '#9be9a8', '#40c463', '#30a14e', '#216e39'],
+    glowA: 'rgba(45,164,78,0.16)', glowB: 'rgba(9,105,218,0.14)'
+  } : {
+    bg: '#06090f', fg: '#f0f6fc', fg2: '#c9d1d9', muted: '#8b949e',
+    glass: 'rgba(255,255,255,0.045)', border: 'rgba(255,255,255,0.10)',
+    green: '#3fb950', red: '#f85149', blue: '#58a6ff', purple: '#a371f7',
+    hm: ['#161b22', '#0e4429', '#006d32', '#26a641', '#39d353'],
+    glowA: 'rgba(46,160,67,0.28)', glowB: 'rgba(56,139,253,0.24)'
+  };
+
+  // Background + subtle S3 aurora
+  ctx.fillStyle = C.bg;
+  ctx.fillRect(0, 0, W, H);
+  const g1 = ctx.createRadialGradient(54, 0, 10, 54, 0, 250);
+  g1.addColorStop(0, C.glowA); g1.addColorStop(1, 'transparent');
+  ctx.fillStyle = g1; ctx.fillRect(0, 0, W, 320);
+  const g2 = ctx.createRadialGradient(310, 48, 10, 310, 48, 240);
+  g2.addColorStop(0, C.glowB); g2.addColorStop(1, 'transparent');
+  ctx.fillStyle = g2; ctx.fillRect(0, 0, W, 320);
+
+  const pad = 26;
+  // Top Row: CODYSSEY YEAR on left, optional user ID pills right-aligned on the same row
+  ctx.font = `700 11px ${font}`;
+  ctx.fillStyle = C.blue;
+  const activePlat = state.platform === 'all' ? null : DOC.platforms[Number(state.platform)];
+  const eyebrow = `CODYSSEY ${DOC.year}`;
+  ctx.fillText(eyebrow, pad, 44);
+
+  const ids = DOC.identities || {};
+  const idList = [];
+  if (state.shareShowIds) {
+    if (ids.github && ids.github.login && (!activePlat || activePlat === 'GitHub')) idList.push(['gh', '@' + ids.github.login]);
+    if (ids.gitlab && ids.gitlab.login && (!activePlat || activePlat === 'GitLab')) idList.push(['gl', '@' + ids.gitlab.login]);
+  }
+  if (idList.length) {
+    ctx.font = `600 10.5px ${font}`;
+    const pillSpecs = idList.map(([kind, label]) => {
+      const lbl = label.length > 14 ? label.slice(0, 13) + '…' : label;
+      const tw = ctx.measureText(lbl).width;
+      return { kind, lbl, pw: 8 + 11 + 4 + tw + 8 };
+    });
+    const totalW = pillSpecs.reduce((a, p) => a + p.pw, 0) + (pillSpecs.length - 1) * 6;
+    let px = W - pad - totalW;
+    for (const p of pillSpecs) {
+      roundRectPath(ctx, px, 29, p.pw, 22, 11);
+      ctx.fillStyle = C.glass; ctx.fill();
+      ctx.strokeStyle = C.border; ctx.lineWidth = 1; ctx.stroke();
+      if (p.kind === 'gh') drawGitHubIcon(ctx, px + 7, 34.5, 11, C.fg);
+      else drawGitLabIcon(ctx, px + 7, 34.5, 11);
+      ctx.fillStyle = C.fg;
+      ctx.fillText(p.lbl, px + 22, 43.5);
+      px += p.pw + 6;
+    }
+  }
+
+  // Steady, balanced vertical layout (identical whether IDs are shown or hidden!)
+  const heroY = 98;
+  const diffY = 123;
+  const c1Y = 150, c1H = 72;
+  const c2Y = 240, c2H = 120;
+  const c3Y = 378, c3H = 92;
+  const pY  = 488, pH  = 80;
+
+  const totalLoc = s.totalAdd + s.totalDel;
+  const bigStr = `${fmt(totalLoc)} ${t.linesUnit}`;
+  ctx.font = `800 38px ${font}`;
+  let fs = 38;
+  while (ctx.measureText(bigStr).width > W - pad * 2 && fs > 24) {
+    fs -= 2; ctx.font = `800 ${fs}px ${font}`;
+  }
+  ctx.fillStyle = C.fg;
+  ctx.fillText(bigStr, pad, heroY);
+
+  // Clean S1-style diff row (+add / -del)
+  ctx.font = `600 14px ${font}`;
+  const addTxt = `+${fmt(s.totalAdd)}`;
+  ctx.fillStyle = C.green;
+  ctx.fillText(addTxt, pad, diffY);
+  const addW = ctx.measureText(addTxt).width;
+  ctx.fillStyle = C.red;
+  ctx.fillText(`-${fmt(s.totalDel)}`, pad + addW + 14, diffY);
+
+  // Glass card 1: 4 key KPIs
+  const drawCard = (y, h) => {
+    roundRectPath(ctx, pad, y, W - pad * 2, h, 12);
+    ctx.fillStyle = C.glass; ctx.fill();
+    ctx.strokeStyle = C.border; ctx.lineWidth = 1; ctx.stroke();
+  };
+  drawCard(c1Y, c1H);
+  const kpis = [
+    [fmt(s.commits), t.commits],
+    [`${s.activeDays} ${t.dayUnit}`, t.activeDays],
+    [`${s.maxStreak} ${t.dayUnit}`, t.longestStreak],
+    [fmt(s.repoCount), t.repos]
+  ];
+  const kw = (W - pad * 2) / 4;
+  ctx.textAlign = 'center';
+  kpis.forEach(([val, lbl], i) => {
+    const cx = pad + kw * i + kw / 2;
+    ctx.font = `700 17px ${font}`; ctx.fillStyle = C.fg; ctx.fillText(val, cx, c1Y + c1H * 0.47);
+    ctx.font = `500 10.5px ${font}`; ctx.fillStyle = C.muted; ctx.fillText(lbl, cx, c1Y + c1H * 0.77);
+  });
+  ctx.textAlign = 'left';
+
+  // Glass card 2: Language Donut + Top 3
+  drawCard(c2Y, c2H);
+  const lRows = [...s.langTotals.entries()]
+    .map(([li, [a, d]]) => ({ name: DOC.langs[li], tot: a + d }))
+    .filter(x => x.tot > 0).sort((a, b) => b.tot - a.tot);
+  const lSum = lRows.reduce((acc, x) => acc + x.tot, 0) || 1;
+  const top3 = lRows.slice(0, 3);
+  const restL = lRows.slice(3).reduce((acc, x) => acc + x.tot, 0);
+  const segs = [...top3.map(x => [x.name, x.tot / lSum, langColor(x.name)]), ...(restL > 0 ? [[t.other, restL / lSum, '#6e7681']] : [])];
+
+  const dcx = pad + 54, dcy = c2Y + c2H / 2, dr = 34;
+  ctx.lineWidth = 11;
+  ctx.strokeStyle = C.border;
+  ctx.beginPath(); ctx.arc(dcx, dcy, dr, 0, Math.PI * 2); ctx.stroke();
+  let ang = -Math.PI / 2;
+  for (const [, frac, col] of segs) {
+    const sweep = frac * Math.PI * 2;
+    ctx.strokeStyle = col;
+    ctx.beginPath(); ctx.arc(dcx, dcy, dr, ang, ang + Math.max(0.04, sweep - 0.04)); ctx.stroke();
+    ang += sweep;
+  }
+  if (top3.length) {
+    ctx.textAlign = 'center';
+    ctx.font = `700 13px ${font}`; ctx.fillStyle = C.fg;
+    ctx.fillText(`${Math.round(100 * top3[0].tot / lSum)}%`, dcx, dcy + 4);
+    ctx.textAlign = 'left';
+  }
+  const lx = pad + 110, rx = W - pad - 16;
+  const legStartY = c2Y + (c2H - 52) / 2 + 5;
+  top3.forEach((r, i) => {
+    const ly = legStartY + i * 26;
+    ctx.fillStyle = langColor(r.name);
+    ctx.beginPath(); ctx.arc(lx, ly - 4, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.font = `600 12.5px ${font}`; ctx.fillStyle = C.fg;
+    ctx.fillText(r.name, lx + 11, ly);
+    ctx.textAlign = 'right';
+    ctx.font = `500 12px ${font}`; ctx.fillStyle = C.muted;
+    ctx.fillText(`${(100 * r.tot / lSum).toFixed(1)}%`, rx, ly);
+    ctx.textAlign = 'left';
+  });
+
+  // Glass card 3: Mini 52x7 Contribution Heatmap
+  drawCard(c3Y, c3H);
+  const yr = DOC.year;
+  const jan1 = new Date(Date.UTC(yr, 0, 1));
+  const startDow = (jan1.getUTCDay() + 6) % 7;
+  const totalDays = ((yr % 4 === 0 && yr % 100 !== 0) || yr % 400 === 0) ? 366 : 365;
+  const cVals = [...s.dayCommits.values()].filter(v => v > 0).sort((a, b) => a - b);
+  const qv = p => cVals.length ? cVals[Math.min(cVals.length - 1, Math.floor(cVals.length * p))] : 1;
+  const q1 = qv(0.25), q2 = qv(0.55), q3 = qv(0.82);
+  const hmX = pad + 12, hmY = c3Y + 18, cell = 4.2, gap = 1.25;
+  for (let i = 0; i < totalDays; i++) {
+    const d = new Date(Date.UTC(yr, 0, 1 + i));
+    const ds = d.toISOString().slice(0, 10);
+    const col = Math.floor((startDow + i) / 7), row = (startDow + i) % 7;
+    const cnt = s.dayCommits.get(ds) || 0;
+    const lv = cnt <= 0 ? 0 : (cnt <= q1 ? 1 : cnt <= q2 ? 2 : cnt <= q3 ? 3 : 4);
+    roundRectPath(ctx, hmX + col * (cell + gap), hmY + row * (cell + gap), cell, cell, 1);
+    ctx.fillStyle = C.hm[lv]; ctx.fill();
+  }
+  ctx.font = `500 10px ${font}`; ctx.fillStyle = C.muted;
+  const hmLblY = c3Y + c3H - 12;
+  ctx.fillText(t.months[0], hmX, hmLblY);
+  ctx.textAlign = 'center'; ctx.fillText(t.months[5], W / 2, hmLblY);
+  ctx.textAlign = 'right'; ctx.fillText(t.months[11], W - pad - 12, hmLblY);
+  ctx.textAlign = 'left';
+
+  // Bottom dual memory pills (Peak commit day + Latest night)
+  const dayArr = [...s.dayLines.entries()].sort((a, b) => b[1].count - a[1].count);
+  const lateArr = [...s.codingDays.values()].sort((a, b) => b.off - a.off);
+  const bw = (W - pad * 2 - 10) / 2;
+  const drawPill = (x, val, sub, valColor) => {
+    roundRectPath(ctx, x, pY, bw, pH, 12);
+    ctx.fillStyle = C.glass; ctx.fill();
+    ctx.strokeStyle = C.border; ctx.lineWidth = 1; ctx.stroke();
+    ctx.font = `700 19px ${font}`; ctx.fillStyle = valColor; ctx.fillText(val, x + 14, pY + pH * 0.46);
+    ctx.font = `500 11px ${font}`; ctx.fillStyle = C.muted; ctx.fillText(sub, x + 14, pY + pH * 0.74);
+  };
+  if (dayArr.length) {
+    const [pDate, pData] = dayArr[0];
+    drawPill(pad, t.posterCommitsVal(pData.count), t.posterPeakSub(pDate.slice(5)), C.green);
+  }
+  if (lateArr.length) {
+    const topL = lateArr[0];
+    drawPill(pad + bw + 10, topL.time, t.posterLatestSub(topL.cDate.slice(5)), C.purple);
+  }
+
+  // Minimal footer watermark: GitHub icon + Saafo/Codyssey
+  const wmTxt = 'Saafo/Codyssey';
+  ctx.font = `600 10.5px ${font}`;
+  const wmW = ctx.measureText(wmTxt).width;
+  const wmStart = (W - (12 + 6 + wmW)) / 2;
+  drawGitHubIcon(ctx, wmStart, 602, 12, C.muted);
+  ctx.fillStyle = C.muted;
+  ctx.fillText(wmTxt, wmStart + 18, 612);
+
+  return cv;
+}
+
+function renderSharePlatformControl() {
+  const t = I18N[state.lang];
+  const plats = DOC.platforms || [];
+  const seg = el('sharePlatformSeg');
+  if (plats.length <= 1) {
+    seg.style.display = 'none';
+    return;
+  }
+  seg.style.display = 'inline-flex';
+  const allLbl = t.allPlatforms.replace('平台', '').replace(' Platforms', '');
+  const opts = [['all', allLbl], ...plats.map((p, i) => [String(i), p])];
+  seg.innerHTML = opts.map(([v, l]) => `<button class="${state.platform === v ? 'active' : ''}" data-v="${v}" type="button">${esc(l)}</button>`).join('');
+  seg.querySelectorAll('button').forEach(b => {
+    b.onclick = () => {
+      state.platform = b.dataset.v;
+      state.excludedRepos.clear();
+      render();
+      renderSharePlatformControl();
+      refreshPosterPreview(false);
+    };
+  });
+}
+
+function refreshPosterPreview(openAfter) {
+  const cv = buildPosterCanvas();
+  if (!cv) return;
+  const modal = el('shareModal');
+  if (lastPosterUrl) { URL.revokeObjectURL(lastPosterUrl); lastPosterUrl = null; }
+  cv.toBlob(blob => {
+    lastPosterBlob = blob;
+    lastPosterUrl = URL.createObjectURL(blob);
+    el('posterImg').src = lastPosterUrl;
+    const shareFile = new File([blob], `codyssey-${DOC.year}.png`, { type: 'image/png' });
+    const canShare = !!(navigator.canShare && navigator.canShare({ files: [shareFile] }));
+    el('nativeShareBtn').style.display = canShare ? 'inline-flex' : 'none';
+    if (openAfter) modal.classList.add('open');
+  }, 'image/png');
+}
+
+el('shareBtn').onclick = () => {
+  el('shareShowIds').checked = state.shareShowIds;
+  renderSharePlatformControl();
+  refreshPosterPreview(true);
+};
+el('shareShowIds').onchange = e => {
+  state.shareShowIds = e.target.checked;
+  refreshPosterPreview(false);
+};
+el('shareClose').onclick = () => el('shareModal').classList.remove('open');
+el('shareModal').onclick = e => { if (e.target === el('shareModal')) el('shareModal').classList.remove('open'); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') el('shareModal').classList.remove('open'); });
+el('savePosterBtn').onclick = () => {
+  if (!lastPosterUrl) return;
+  const a = document.createElement('a');
+  a.href = lastPosterUrl;
+  a.download = `codyssey-${DOC.year}.png`;
+  a.click();
+};
+el('nativeShareBtn').onclick = async () => {
+  if (!lastPosterBlob) return;
+  const file = new File([lastPosterBlob], `codyssey-${DOC.year}.png`, { type: 'image/png' });
+  try { await navigator.share({ files: [file], title: `Codyssey ${DOC.year}` }); } catch {}
+};
+
+renderIdentities();
+render();
+</script>
+</body>
+</html>

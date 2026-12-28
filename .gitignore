@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.DS_Store
+.cache/
+dist/
+output/
+codyssey-*.html
+*.csv
+*.json
