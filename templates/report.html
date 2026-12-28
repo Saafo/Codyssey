@@ -210,19 +210,13 @@
   .ki b { display: block; font-size: 22px; font-weight: 700; color: var(--fg-strong); letter-spacing: -0.5px; line-height: 1.2; }
   .ki span { font-size: 11.5px; color: var(--muted); }
 
-  /* Optional Year-End Editorial Note (Q3 serif + fading hairlines + B1 inline button) */
+  /* Optional Year-End Editorial Note (C3: borderless serif + delicate translucent left hairline + inline cycle button) */
   .note-card {
     position: relative;
-    padding: 16px 2px;
-    margin-bottom: 20px;
+    padding: 3px 0 3px 16px;
+    border-left: 2px solid color-mix(in srgb, var(--blue) 45%, transparent);
+    margin: 4px 0 22px;
   }
-  .note-card::before, .note-card::after {
-    content: ""; display: block; height: 1px;
-    background: linear-gradient(90deg, var(--border) 0%, var(--border-soft) 68%, transparent 100%);
-    position: absolute; left: 0; right: 0;
-  }
-  .note-card::before { top: 0; }
-  .note-card::after { bottom: 0; }
   .note-p {
     font-family: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
     font-size: 15px; line-height: 1.9; color: var(--fg-strong); letter-spacing: 0.2px;
@@ -790,14 +784,14 @@ const I18N = {
     midnightLabel: '00:00 午夜', nextDayPrefix: '次日 ', afterMidnightZone: '次日凌晨',
     shareBtn: '分享', shareTitle: '分享长图', shareTip: '生成分享图片', saveImage: '保存图片', nativeShare: '分享',
     shareDisplayLbl: '展示内容', showIdsOpt: '个人 ID', showNoteOpt: '年度小结', cycleNoteTip: '换一条',
-    posterPeakSub: d => `${d} 单日最高`, posterLatestSub: d => `${d} 最晚提交`, posterCommitsVal: n => `${n} 提交`,
+    posterPeakSub: d => `${d} 单日最高`, posterLatestSub: d => `${d} 最晚提交`, posterCommitsVal: n => `${n} 次提交`,
     platform: '平台', branch: '分支', scope: '口径', repo: '仓库',
     linesUnit: '行', commits: '提交', lines: '行数', activeDays: '活跃日',
     longestStreak: '最长连续', repos: '仓库', dayUnit: '天',
     added: n => `+${n} 新增`, deleted: n => `-${n} 删除`, netLabel: n => `净增 ${n}`,
     calendar: '全年贡献日历', less: '少', more: '多',
     monthlyTrends: '月度趋势', monthlyDiff: '月度增删', cumNet: '累计净增', unitLines: '单位：行',
-    unitCommits: '单位：提交', languages: '语言', langEvolution: '月度演化', langChurn: '重构率',
+    unitCommits: '单位：次', languages: '语言', langEvolution: '月度演化', langChurn: '重构率',
     language: '语言', addDelRatio: '增删比', net: '净增', churnRate: '重构率',
     churnTooltip: '删除行数 / (新增 + 删除)',
     repositories: '仓库', repoMonthly: '主力仓库月度投入', otherRepos: '其他仓库',
@@ -1584,7 +1578,7 @@ function renderRepos(repoTotals) {
       if (!v) return;
       const h = (v / topM) * 108;
       y -= h;
-      const unitTxt = state.r3Mode === 'lines' ? `${fmt(v)} ${t.linesUnit}` : `${fmt(v)} ${t.commits}`;
+      const unitTxt = state.r3Mode === 'lines' ? `${fmt(v)} ${t.linesUnit}` : t.posterCommitsVal(fmt(v));
       svg += `<rect class="r3bar" data-idx="${idx}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="30" height="${h.toFixed(1)}" rx="0" fill="${r.col}" fill-opacity="0.9" data-tip="${esc(`${r.full}  ${t.months[m]}  ${unitTxt}`)}"/>`;
     });
     svg += `<text x="${(x + 15).toFixed(1)}" y="146" text-anchor="middle" class="axis">${t.months[m]}</text>`;
@@ -1653,7 +1647,7 @@ function renderPatterns(commitSizes, intentCounts) {
   }
   bins.forEach(([lbl, cnt], i) => {
     const x = 44 + i * 48, h = (cnt / hTop) * 102;
-    hSvg += `<rect class="grow-bar" style="transition-delay:${i * 60}ms" x="${x}" y="${(124 - h).toFixed(1)}" width="32" height="${h.toFixed(1)}" rx="4" fill="${i === peakIdx ? 'var(--green)' : 'var(--border)'}" data-tip="${esc(`${lbl} ${t.linesUnit}  ${cnt} ${t.commits}`)}"/>`;
+    hSvg += `<rect class="grow-bar" style="transition-delay:${i * 60}ms" x="${x}" y="${(124 - h).toFixed(1)}" width="32" height="${h.toFixed(1)}" rx="4" fill="${i === peakIdx ? 'var(--green)' : 'var(--border)'}" data-tip="${esc(`${lbl} ${t.linesUnit}  ${t.posterCommitsVal(cnt)}`)}"/>`;
     if (cnt > 0) hSvg += `<text x="${x + 16}" y="${(119 - h).toFixed(1)}" text-anchor="middle" class="axis">${cnt}</text>`;
     hSvg += `<text x="${x + 16}" y="140" text-anchor="middle" class="axis">${lbl}</text>`;
   });
@@ -1937,9 +1931,10 @@ function buildPosterCanvas() {
   const t = I18N[state.lang];
   const isLight = document.documentElement.dataset.theme === 'light';
   const font = '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif';
+  const serifFont = '"Songti SC", "STSong", "Noto Serif SC", Georgia, serif';
   const W = 360, S = 3, pad = 26;
 
-  // Optional Style E closing note (Layout P2: postcard closing block at bottom, toggleable)
+  // Optional Style E closing note (C3: borderless serif + delicate translucent left hairline)
   const posterNoteRaw = (state.shareShowNote && DOC.notes && DOC.notes.poster)
     ? (DOC.notes.poster[state.lang] || DOC.notes.poster.zh || DOC.notes.poster.en || '').trim()
     : '';
@@ -1948,11 +1943,11 @@ function buildPosterCanvas() {
   if (posterNoteRaw) {
     const measureCv = document.createElement('canvas');
     const mctx = measureCv.getContext('2d');
-    mctx.font = `400 11px ${font}`;
-    noteLines = wrapCanvasLines(mctx, posterNoteRaw, W - pad * 2 - 26);
-    noteBoxH = 22 + noteLines.length * 17.5;
+    mctx.font = `400 11.5px ${serifFont}`;
+    noteLines = wrapCanvasLines(mctx, posterNoteRaw, W - pad * 2 - 14);
+    noteBoxH = noteLines.length * 19.5;
   }
-  const H = noteLines.length ? Math.round(584 + noteBoxH + 46) : 640;
+  const H = noteLines.length ? Math.round(586 + noteBoxH + 46) : 640;
 
   const cv = document.createElement('canvas');
   cv.width = W * S; cv.height = H * S;
@@ -2153,14 +2148,16 @@ function buildPosterCanvas() {
     drawPill(pad + bw + 10, topL.time, t.posterLatestSub(topL.cDate.slice(5)), C.purple);
   }
 
-  // Layout P2: Optional Style E postcard closing note below memory pills
+  // Layout C3: Borderless serif closing note with delicate left accent hairline
   if (noteLines.length) {
-    const ny = 582;
-    drawCard(ny, noteBoxH);
-    ctx.font = `400 11px ${font}`;
+    const ny = 588;
+    ctx.fillStyle = isLight ? 'rgba(9,105,218,0.38)' : 'rgba(88,166,255,0.48)';
+    roundRectPath(ctx, pad + 1, ny + 1, 1.8, Math.max(14, noteBoxH - 6), 1);
+    ctx.fill();
+    ctx.font = `400 11.5px ${serifFont}`;
     ctx.fillStyle = C.fg2;
     noteLines.forEach((line, i) => {
-      ctx.fillText(line, pad + 13, ny + 21 + i * 17.5);
+      ctx.fillText(line, pad + 13, ny + 12 + i * 19.5);
     });
   }
 
