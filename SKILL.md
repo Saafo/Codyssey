@@ -36,29 +36,42 @@ python3 scripts/codyssey.py --check
 Also quietly check whether the current working directory is inside a Git work tree (`git rev-parse --is-inside-work-tree 2>/dev/null`) so you know whether to ask for an output folder in Step 3.
 
 Handle the `--check` JSON output as follows:
-- **`ready: false`** (neither `gh` nor `glab` is usable): stop immediately, report any `errors` or missing/logged-out CLIs, and guide the user to run `gh auth login` and/or `glab auth login`.
-- **Only one platform is ready** (the other is unauthenticated or failed in `errors`): do **not** burn a separate turn—combine the single-platform confirmation ("proceed with just `<platform>` or pause to configure the other?") into the **same blocking Step 3 turn**. Single-platform runs are fully supported.
-- **Both platforms are ready**: proceed directly to Step 3.
+- **`git: false`**: stop immediately and ask the user to install Git first.
+- **`ready: false`** (neither `gh` nor `glab` is authenticated, while `git: true`): do **not** hit a dead end—report any `errors` or logged-out CLIs, and let the user choose in a blocking turn between (1) pausing to run `gh auth login` / `glab auth login`, or (2) proceeding directly with custom local Git repositories / root code directories via `--include-local <path>` (including the current-model confirmation and optional year-end summary question).
+- **One or both platforms are ready**: proceed directly to the single blocking Step 3 turn (never burn a separate extra turn for single-platform confirmation).
 
-### 3. Confirm repo source, optional year-end summary & output path (blocking)
+### 3. Confirm scope, current model, repo reuse, year-end summary & output path (blocking)
 **This step is strictly blocking:** stop and wait for the user's reply before scanning any directories outside the current workspace or running `scripts/codyssey.py`. Never default to one option or start fetching in parallel.
 
-Include the explanation **directly in the visible question text shown to the user** (never leave it only in internal thinking/reasoning, and include it in the question prompt itself even when using a structured choice tool):
-- Cloud APIs cannot accurately count per-author lines by language or deduplicate identical changes, so Codyssey performs read-only local Git analysis, never uploads code or reports, and automatically cleans up temporary clones when finished.
-- **Without reusing existing local repositories, cloning large or frequently used repos from scratch can take noticeably longer and consume substantial temporary disk space.**
+Combine all confirmations into **one single blocking turn**, putting every explanation **directly in the visible question text shown to the user** (never leave explanations only in internal thinking/reasoning, and include them in the question prompt itself even when using a structured choice tool):
 
-Then present the user with these three options **in this exact order**, marking option 1 as recommended:
-1. **(Recommended) Let Codyssey automatically find existing local repos** (`--auto-local`) to reuse Git objects and save time and temporary disk space.
-   - When the user picks option 1, simply pass `--auto-local` to `scripts/codyssey.py`—do **not** manually `find ~` or read `~/.claude.json`, `~/.codex/config.toml`, or editor configs into your context. The script itself safely extracts only directory paths locally from Claude Code, Codex, Antigravity, Cursor, VS Code, Windsurf, and common code roots (`~/Documents`, `~/Projects`, `~/Code`, `~/Workspace`, `~/Developer`, `~/src`, `~/git`, `~/repos`), max depth 3, skipping `~/Desktop`, `~/Downloads`, and OS privacy folders.
-2. **Provide one or more root code directories** (e.g., `~/Projects`, `~/Work`) for `--local-dir` (repeatable, read-only, max depth 3).
-3. **Do not provide any local directory** — fetch everything directly into an auto-cleaned temporary directory (zero disk leftovers on exit).
+1. **Question 1 — Summary scope & current-model pre-check (first question, master gate):**
+   - In the visible question body, list the authenticated account(s) found by `--check` (e.g., `GitHub (@xxx)`, `GitLab (@yyy)`) and explicitly note: **Codyssey performs strictly read-only analysis (never modifies or pushes code), while repository names, summary logs, and (if enabled) commit titles will enter the current model's context; source code and the final HTML report are never uploaded.**
+   - Present 3 choices:
+     1. **(Recommended) Default scope**: confirm using the current model to analyze all authenticated platforms (if only one platform is ready, name it explicitly, e.g., `GitHub only` or `GitLab only`).
+     2. **Custom scope**: select/exclude GitHub or GitLab (e.g., skip internal GitLab) and/or include additional local Git repos or root code directories from other Git hosts (Gitee, Bitbucket, Gerrit, self-hosted Git, or local-only repos).
+     3. **Pause / do not run**: stop so the user can switch models or configure accounts first.
 
-Keep this exact 1 → 2 → 3 ordering when prompting the user. Only scan outside the current workspace if the user explicitly picks option 1 or provides paths in option 2.
+2. **Question 2 — Local repository reuse (for GitHub/GitLab remote fetching):**
+   - In the visible question body, state both points:
+     - Cloud APIs cannot accurately count per-author lines by language or deduplicate identical changes, so Codyssey performs read-only local Git analysis and automatically cleans up temporary clones on exit.
+     - **Without reusing existing local repositories, cloning large or frequently used repos from scratch can take noticeably longer and consume substantial temporary disk space.**
+   - Present 3 choices **in this exact 1 → 2 → 3 order**, marking option 1 as recommended:
+     1. **(Recommended) Let Codyssey automatically find existing local repos** (`--auto-local`) to reuse Git objects and save time and temporary disk space.
+        - When the user picks option 1, simply pass `--auto-local` to `scripts/codyssey.py`—do **not** manually `find ~` or read `~/.claude.json`, `~/.codex/config.toml`, or editor configs into your context. The script itself safely extracts only directory paths locally from Claude Code, Codex, Antigravity, Cursor, VS Code, Windsurf, and common code roots (`~/Documents`, `~/Projects`, `~/Code`, `~/Workspace`, `~/Developer`, `~/src`, `~/git`, `~/repos`), max depth 3, skipping `~/Desktop`, `~/Downloads`, and OS privacy folders.
+     2. **Provide one or more root code directories** (e.g., `~/Projects`, `~/Work`) for `--local-dir` (repeatable, read-only, max depth 3).
+     3. **Do not provide any local directory** — fetch everything directly into an auto-cleaned temporary directory (zero disk leftovers on exit).
 
-In the **same blocking turn**, also ask:
-- **Optional year-end summary**: ask simply in the visible question whether the user wants a short AI-written **year-end summary** (in Chinese, call it `年度小结`—never `寄语`) added to the report, noting briefly that it only reads commit titles and never reads source code. Keep the option labels minimal (e.g. `好的` / `不用` in Chinese, or `Yes` / `No` in English)—**do not** expose internal implementation details such as "4 variations", "bilingual", "poster caption", or token counts in the prompt or choices.
-- **If only one platform was ready in Step 2**: confirm in the same turn whether to run for that platform alone or pause to configure the other.
-- **If the current working directory is a Git repo** (and the user did not specify `--output`): ask whether to save `codyssey-<YEAR>.html` to `~/Downloads` or `~/Documents` so you do not dirty their working tree.
+3. **Question 3 — Optional year-end summary:**
+   - Ask simply in the visible question whether the user wants a short AI-written **year-end summary** (in Chinese, call it `年度小结`—never `寄语`) added to the report, noting briefly that it only reads commit titles and never reads source code. Keep the option labels minimal (e.g. `好的` / `不用` in Chinese, or `Yes` / `No` in English)—**do not** expose internal implementation details such as "4 variations", "bilingual", "poster caption", or token counts in the prompt or choices.
+
+4. **Conditional Question 4 — Output folder** (*only if CWD is inside a Git repo and no `--output` was specified*; non-Git CWD writes `./codyssey-<YEAR>.html` directly without asking):
+   - Ask whether to save `codyssey-<YEAR>.html` to `~/Downloads` *(Recommended)* or `~/Documents` so you do not dirty their working tree.
+
+**Brief follow-up (only when needed):**
+- If the user chose **Pause / do not run** in Question 1, stop immediately without scanning or fetching.
+- If the user chose **Custom scope** in Question 1 and/or **Provide root code directories** in Question 2, ask one brief follow-up for the specific exclusions (`--no-github` / `--no-gitlab`) and/or local paths (`--include-local <path>` accepts either an individual Git repo or a root code directory scanned recursively up to depth 4; `--local-dir <dir>` seeds GH/GL repos).
+- Only scan outside the current workspace if the user explicitly picked `--auto-local` or supplied paths.
 
 ### 4. Generate the report
 **Target year default (no need to ask the user):**
@@ -75,7 +88,8 @@ If the user opted in to the year-end summary, create a private temp directory (`
 
 Useful flags:
 - `--auto-local` — auto-discover existing local repos from common code dirs and Claude Code / Codex / Antigravity / Cursor / VS Code workspace metadata (read-only, only use after user picks Option 1).
-- `--local-dir <dir>` / `--local-repo <path>` — reuse existing local Git objects before fetching remote delta (repeatable, read-only).
+- `--local-dir <dir>` / `--local-repo <path>` — reuse existing local Git objects before fetching GitHub/GitLab remote delta (repeatable, read-only).
+- `--include-local <path>` — include a custom local Git repo or root code directory (recursively scanned up to depth 4) directly in the report alongside or instead of GitHub/GitLab, e.g. Gitee, Bitbucket, self-hosted Git, or local-only repos (repeatable, read-only).
 - `--cache-dir <dir>` — persist bare repos and `<YEAR>.json` snapshot instead of using an auto-cleaned temp directory (enables fast `--offline` rebuilds).
 - `--save-snapshot <path>` — save a lightweight JSON snapshot for fast re-rendering via `--from-snapshot`.
 - `--digest-out <path>` — write a compact commit-title digest (~1–2k tokens) for drafting the optional year-end summary.
@@ -153,5 +167,5 @@ If you cloned the skill into `"$SKILL_DIR"` in Step 1, remove it now (`rm -rf "$
 **Do not auto-open the browser** (`open` / `xdg-open`) unless the user explicitly asks. Using the script's final `SUMMARY_JSON={...}` line, reply concisely with:
 - A **prominent clickable link** to the generated HTML file right at the top (e.g. `[codyssey-2026.html](file:///abs/path/to/codyssey-2026.html)`)
 - Key headline numbers (lines added/deleted, commits, active days, repos, top languages)
-- **Repository sourcing & cleanup summary**: list which repositories reused local copies (`reused_local_repos`), state that the remaining repositories (`temp_cloned_repos` count/names) were fetched into a temporary directory, and explicitly confirm that all temporary directories have been cleaned up (`temp_dir_cleaned: true`, plus any temporary skill/notes directories you removed)
+- **Repository sourcing & cleanup summary**: list which repositories reused local copies (`reused_local_repos`) and any custom local repos included directly (`custom_local_repos`), state that the remaining repositories (`temp_cloned_repos` count/names) were fetched into a temporary directory, and explicitly confirm that all temporary directories have been cleaned up (`temp_dir_cleaned: true`, plus any temporary skill/notes directories you removed)
 - Any incomplete repositories listed in `issues`, if non-empty

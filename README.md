@@ -39,8 +39,9 @@ Common options:
 | `--check` | Verify `git`, `gh`, and `glab` auth status without fetching |
 | `--output <path>` | Output HTML path (default: `./codyssey-<YEAR>.html`) |
 | `--auto-local` | Auto-discover local repos from common code dirs & Claude Code / Codex / Antigravity / Cursor / VS Code workspace paths (read-only) |
-| `--local-dir <dir>` | Reuse local Git objects under `<dir>` (max depth 3, repeatable, read-only) |
-| `--local-repo <path>` | Reuse a specific local Git repository (repeatable, read-only) |
+| `--local-dir <dir>` | Reuse local Git objects under `<dir>` for GitHub/GitLab seeding (max depth 3, repeatable, read-only) |
+| `--local-repo <path>` | Reuse a specific local Git repository for GitHub/GitLab seeding (repeatable, read-only) |
+| `--include-local <path>` | Include a custom local Git repo or root directory (recursively scanned) directly in statistics, e.g. Gitee, Bitbucket, self-hosted Git, or local-only repos (repeatable, read-only) |
 | `--cache-dir <dir>` | Persist bare repos and `<YEAR>.json` snapshot instead of using a temp dir |
 | `--save-snapshot <path>` | Save a lightweight JSON snapshot for fast re-rendering via `--from-snapshot` |
 | `--digest-out <path>` | Export a compact commit-title digest (~1–2k tokens) for optional AI year-end notes |

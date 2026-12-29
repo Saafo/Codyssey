@@ -678,8 +678,174 @@ def collect_repos(cache: Path, jobs: list[tuple[str, str, list[str], list[str], 
     return sorted(results, key=lambda r: (r["platform"], r["name"]))
 
 
+def infer_platform_from_host(host: str) -> str:
+    h = host.lower()
+    if h == "github.com":
+        return "GitHub"
+    if h == "gitlab.com" or "gitlab" in h:
+        return "GitLab"
+    if h == "gitee.com" or h.endswith(".gitee.com"):
+        return "Gitee"
+    if h == "bitbucket.org" or "bitbucket" in h:
+        return "Bitbucket"
+    if h in ("dev.azure.com", "ssh.dev.azure.com") or h.endswith(".visualstudio.com"):
+        return "Azure DevOps"
+    if h == "codeberg.org":
+        return "Codeberg"
+    if h == "git.sr.ht":
+        return "SourceHut"
+    if "gitea" in h:
+        return "Gitea"
+    if "gerrit" in h:
+        return "Gerrit"
+    return host
+
+
+def scan_local_git_repos(paths: list[Path], max_depth: int = 4) -> list[Path]:
+    """Accept individual Git repos or root directories and recursively discover Git repos (read-only)."""
+    skip_dirs = {".git", "node_modules", ".venv", "venv", "target", "build", "dist", "Pods", ".build", "DerivedData"}
+    found: list[Path] = []
+    seen: set[Path] = set()
+
+    def is_git_repo(p: Path) -> bool:
+        return (p / ".git").exists() or ((p / "HEAD").is_file() and (p / "objects").is_dir())
+
+    for raw in paths:
+        base = raw.expanduser().resolve()
+        if not base.is_dir():
+            continue
+        if is_git_repo(base):
+            if base not in seen:
+                seen.add(base)
+                found.append(base)
+            continue
+        for cur, dirs, _files in os.walk(base):
+            cur_path = Path(cur)
+            depth = len(cur_path.relative_to(base).parts)
+            if is_git_repo(cur_path):
+                if cur_path not in seen:
+                    seen.add(cur_path)
+                    found.append(cur_path)
+                dirs[:] = []
+                continue
+            if depth >= max_depth:
+                dirs[:] = []
+                continue
+            dirs[:] = [d for d in dirs if d not in skip_dirs and not d.startswith(".")]
+    return found
+
+
+def detect_local_default_head(repo_path: Path) -> tuple[str, str] | None:
+    """Resolve (branch_name, head_sha) for a local Git repo without modifying it."""
+    try:
+        sym = run("git", "-C", str(repo_path), "symbolic-ref", "refs/remotes/origin/HEAD", timeout=10).decode().strip()
+        if sym:
+            sha = run("git", "-C", str(repo_path), "rev-parse", sym, timeout=10).decode().strip()
+            branch = sym.rsplit("/", 1)[-1]
+            return branch, sha
+    except Exception:
+        pass
+    for ref in ("refs/heads/main", "refs/heads/master", "refs/remotes/origin/main", "refs/remotes/origin/master"):
+        try:
+            sha = run("git", "-C", str(repo_path), "rev-parse", "--verify", ref, timeout=10).decode().strip()
+            if sha:
+                return ref.rsplit("/", 1)[-1], sha
+        except Exception:
+            continue
+    try:
+        sha = run("git", "-C", str(repo_path), "rev-parse", "--verify", "HEAD", timeout=10).decode().strip()
+        if sha:
+            try:
+                br = run("git", "-C", str(repo_path), "rev-parse", "--abbrev-ref", "HEAD", timeout=10).decode().strip()
+            except Exception:
+                br = "HEAD"
+            return br or "HEAD", sha
+    except Exception:
+        pass
+    return None
+
+
+def collect_local_repos(
+    include_paths: list[Path],
+    existing_keys: set[str],
+    emails: set[str],
+) -> list[dict]:
+    """Build read-only repo entries for user-supplied local Git repos / root dirs (custom hosts or local-only)."""
+    repo_paths = scan_local_git_repos(include_paths, max_depth=4)
+    results: list[dict] = []
+    seen_ids: set[tuple[str, str]] = set()
+
+    for rp in repo_paths:
+        # Also pick up repo-local user.email so per-repo work/custom emails match commits
+        try:
+            le = run("git", "-C", str(rp), "config", "--local", "user.email", timeout=10).decode().strip()
+            if le:
+                emails.add(le.lower())
+        except Exception:
+            pass
+
+        url = ""
+        try:
+            url = run("git", "-C", str(rp), "remote", "get-url", "origin", timeout=10).decode().strip()
+        except Exception:
+            try:
+                remotes = run("git", "-C", str(rp), "remote", timeout=10).decode().splitlines()
+                if remotes:
+                    url = run("git", "-C", str(rp), "remote", "get-url", remotes[0], timeout=10).decode().strip()
+            except Exception:
+                url = ""
+
+        norm = normalize_remote_url(url) if url else None
+        if norm and norm in existing_keys:
+            # Already covered by GitHub/GitLab remote fetch
+            continue
+
+        if norm:
+            host, name = norm.split("/", 1)
+            platform = infer_platform_from_host(host)
+        else:
+            host = "local"
+            platform = "Local"
+            name = rp.name
+            if (platform, name) in seen_ids:
+                name = f"{rp.parent.name}/{rp.name}"
+
+        if (platform, name) in seen_ids:
+            continue
+        head_info = detect_local_default_head(rp)
+        if not head_info:
+            continue
+        branch, head = head_info
+        seen_ids.add((platform, name))
+        if norm:
+            existing_keys.add(norm)
+        print(f"Included local [{platform}] {name} ({branch})", flush=True)
+        results.append(
+            {
+                "platform": platform,
+                "name": name,
+                "host": host,
+                "url": url,
+                "branch": branch,
+                "head": head,
+                "extra": ["--remotes=origin"],
+                "missing": [],
+                "seeded_locally": True,
+                "local_only": True,
+                "local_path": str(rp),
+            }
+        )
+    return results
+
+
+def repo_folder(cache: Path, repo: dict) -> Path:
+    if repo.get("local_path"):
+        return Path(repo["local_path"])
+    return folder_for(cache, repo["platform"], repo["name"])
+
+
 def read_history(cache: Path, repo: dict, start: dt.datetime, end: dt.datetime, emails: set[str], tz: dt.tzinfo) -> list[dict]:
-    folder = folder_for(cache, repo["platform"], repo["name"])
+    folder = repo_folder(cache, repo)
     main_shas = set(git(folder, "rev-list", repo["head"]).decode().splitlines())
     opts = ["--branches", *repo.get("extra", [])]
     raw = git(
@@ -780,12 +946,11 @@ def prefetch_blobs(folder: Path, platform: str, shas: bytes):
         )
 
 
-def compute_diffs(cache: Path, group: list[dict]) -> dict[str, list]:
+def compute_diffs(folder: Path, group: list[dict], is_local_only: bool = False) -> dict[str, list]:
     repo = group[0]["repo"]
     platform = group[0]["platform"]
-    folder = folder_for(cache, platform, repo)
     shas = "".join(c["sha"] + "\n" for c in group).encode()
-    if platform == "GitHub":
+    if platform == "GitHub" and not is_local_only:
         prefetch_blobs(folder, platform, shas)
     data = git(
         folder,
@@ -831,8 +996,10 @@ def compute_diffs(cache: Path, group: list[dict]) -> dict[str, list]:
 
 def analyze_repos(cache: Path, repos: list[dict], start: dt.datetime, end: dt.datetime, emails: set[str], personal_logins: set[str], tz: dt.tzinfo) -> list[dict]:
     rows: list[dict] = []
+    folder_map: dict[tuple[str, str], tuple[Path, bool]] = {}
     for repo in repos:
         if "error" not in repo:
+            folder_map[(repo["platform"], repo["name"])] = (repo_folder(cache, repo), bool(repo.get("local_only")))
             rows.extend(read_history(cache, repo, start, end, emails, tz))
     selected = deduplicate(rows, personal_logins)
     by_repo: dict[tuple[str, str], list[dict]] = collections.defaultdict(list)
@@ -840,7 +1007,10 @@ def analyze_repos(cache: Path, repos: list[dict], start: dt.datetime, end: dt.da
         by_repo[(c["platform"], c["repo"])].append(c)
     print(f"Matched {len(selected)} author commits across {len(by_repo)} repos", flush=True)
     with ThreadPoolExecutor(max_workers=4) as pool:
-        tasks = {pool.submit(compute_diffs, cache, grp): grp for grp in by_repo.values()}
+        tasks = {}
+        for key, grp in by_repo.items():
+            fld, loc_only = folder_map[key]
+            tasks[pool.submit(compute_diffs, fld, grp, loc_only)] = grp
         for task in as_completed(tasks):
             grp = tasks[task]
             stats = task.result()
@@ -853,7 +1023,7 @@ def analyze_repos(cache: Path, repos: list[dict], start: dt.datetime, end: dt.da
     for grp in candidates.values():
         if len(grp) < 2:
             continue
-        folder = folder_for(cache, grp[0]["platform"], grp[0]["repo"])
+        folder, _loc_only = folder_map[(grp[0]["platform"], grp[0]["repo"])]
         seen_patch: dict[bytes, str] = {}
         for c in sorted(grp, key=lambda x: (x["scope"] != "default", x["sha"])):
             diff = git(folder, "show", "--format=", "--no-ext-diff", "--no-textconv", "--full-index", c["sha"])
@@ -1150,7 +1320,8 @@ def print_summary(payload: dict, output_path: Path, doc: dict | None = None):
                 langs[payload["langs"][li]] += a + d
     top_langs = sorted(langs.items(), key=lambda kv: -kv[1])[:5]
     repo_records = (doc or {}).get("repos", [])
-    reused_local = sorted(r["name"] for r in repo_records if not r.get("error") and r.get("seeded_locally"))
+    reused_local = sorted(r["name"] for r in repo_records if not r.get("error") and r.get("seeded_locally") and not r.get("local_only"))
+    custom_local = sorted(r["name"] for r in repo_records if not r.get("error") and r.get("local_only"))
     temp_cloned = sorted(r["name"] for r in repo_records if not r.get("error") and not r.get("seeded_locally"))
     summary = {
         "output": str(output_path.resolve()),
@@ -1163,6 +1334,7 @@ def print_summary(payload: dict, output_path: Path, doc: dict | None = None):
         "code_deleted": code_del,
         "top_languages": [{"language": k, "lines": v} for k, v in top_langs],
         "reused_local_repos": reused_local,
+        "custom_local_repos": custom_local,
         "temp_cloned_repos": temp_cloned,
         "temp_dir_cleaned": bool((doc or {}).get("temp_cleaned")),
         "issues": payload["issues"],
@@ -1220,8 +1392,9 @@ def main() -> int:
     parser.add_argument("--check", action="store_true", help="Check git, gh, and glab auth readiness without fetching")
     parser.add_argument("--cache-dir", type=Path, default=None, help="Optional persistent cache dir (default: auto-cleaned temp dir)")
     parser.add_argument("--auto-local", action="store_true", help="Auto-discover local repos from common code dirs and Claude Code / Codex / Antigravity / Cursor / VS Code workspace metadata (read-only)")
-    parser.add_argument("--local-dir", type=Path, action="append", default=[], help="Local directory containing existing Git repos to reuse (repeatable)")
-    parser.add_argument("--local-repo", type=Path, action="append", default=[], help="Specific local Git repo path to reuse (repeatable)")
+    parser.add_argument("--local-dir", type=Path, action="append", default=[], help="Local directory containing existing Git repos to reuse for GitHub/GitLab seeding (repeatable)")
+    parser.add_argument("--local-repo", type=Path, action="append", default=[], help="Specific local Git repo path to reuse for GitHub/GitLab seeding (repeatable)")
+    parser.add_argument("--include-local", type=Path, action="append", default=[], help="Include custom local Git repo or root directory (scanned recursively) directly in statistics, e.g. Gitee, Bitbucket, self-hosted Git, or local-only repos (repeatable, read-only)")
     parser.add_argument("--csv-dir", type=Path, default=None, help="Optional directory to also export commits.csv and languages.csv")
     parser.add_argument("--from-snapshot", type=Path, default=None, help="Render HTML directly from an existing JSON snapshot")
     parser.add_argument("--save-snapshot", type=Path, default=None, help="Save collected JSON snapshot to a path for fast re-rendering")
@@ -1263,8 +1436,8 @@ def main() -> int:
 
         use_gh = (not args.no_github) and detect_gh_available()
         gl_hosts = [] if args.no_gitlab else detect_glab_hosts(args.gitlab_host)
-        if not use_gh and not gl_hosts:
-            print("No authenticated gh or glab account found. Run `gh auth login` or `glab auth login` first.", file=sys.stderr)
+        if not use_gh and not gl_hosts and not args.include_local:
+            print("No authenticated gh or glab account and no --include-local path provided. Run `gh auth login`, `glab auth login`, or pass --include-local <path>.", file=sys.stderr)
             return 2
 
         gh_user, gl_users, identities, emails = collect_identities(use_gh, gl_hosts, args.email)
@@ -1275,24 +1448,32 @@ def main() -> int:
             auto_dirs, auto_repos = discover_auto_local_paths()
             local_dirs.extend(auto_dirs)
             local_repos.extend(auto_repos)
-        local_index = index_local_repos(local_dirs, local_repos)
+        # Also allow --include-local paths to seed overlapping GH/GL repos locally
+        for p in args.include_local:
+            local_dirs.append(p)
+        local_index = index_local_repos(local_dirs, local_repos) if (use_gh or gl_hosts) else {}
         if local_index:
             print(f"Indexed {len(local_index)} local repositories for object reuse", flush=True)
         print(f"Identities: {json.dumps(identities, ensure_ascii=False)} ({len(emails)} emails)", flush=True)
-        jobs = discover_jobs(start, end, gh_user, gl_users)
-        print(f"Discovered {len(jobs)} candidate repositories", flush=True)
+        jobs = discover_jobs(start, end, gh_user, gl_users) if (use_gh or gl_hosts) else []
+        existing_keys = {f"{j[4].lower()}/{j[1].lower()}" for j in jobs}
+        extra_local_repos = collect_local_repos(args.include_local, existing_keys, emails) if args.include_local else []
+        print(f"Discovered {len(jobs)} remote + {len(extra_local_repos)} custom local candidate repositories", flush=True)
 
         def execute_in(cache_dir: Path) -> dict:
-            repos = collect_repos(cache_dir, jobs, local_index)
+            repos = collect_repos(cache_dir, jobs, local_index) if jobs else []
+            repos = sorted(repos + extra_local_repos, key=lambda r: (r["platform"], r["name"]))
             rows = analyze_repos(cache_dir, repos, start, end, emails, personal_logins, tz)
             tz_label = start.strftime("%z")
             tz_fmt = f"UTC{tz_label[:3]}:{tz_label[3:]}" if len(tz_label) == 5 else str(tz)
+            # Strip raw local filesystem paths before persisting snapshot
+            clean_repos = [{k: v for k, v in r.items() if k != "local_path"} for r in repos]
             return {
                 "year": args.year,
                 "until": end.isoformat(timespec="seconds"),
                 "tz": tz_fmt,
                 "identities": identities,
-                "repos": repos,
+                "repos": clean_repos,
                 "rows": rows,
             }
 
